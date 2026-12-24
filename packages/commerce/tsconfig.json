@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "noEmit": true, "lib": ["ES2022", "ES2024.Collection"], "types": ["node"] },
+  "include": ["src", "../../data/seed.ts"]
+}

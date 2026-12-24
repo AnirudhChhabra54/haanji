@@ -1,0 +1,38 @@
+{
+  "name": "@haanji/commerce",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Food commerce core for Haanji: Postgres/PGlite storage, auth, carts, orders and food policy on top of @haanji/guard.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build:deps": "pnpm --filter @haanji/guard run build",
+    "prebuild": "pnpm run build:deps",
+    "build": "pnpm run clean && tsc -p tsconfig.build.json",
+    "pretypecheck": "pnpm run build:deps",
+    "typecheck": "tsc -p tsconfig.json",
+    "pretest": "pnpm run build:deps",
+    "test": "vitest run",
+    "preseed": "pnpm run build:deps",
+    "seed": "tsx ../../data/seed.ts",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@haanji/guard": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0"
+  }
+}
