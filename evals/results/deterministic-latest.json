@@ -1,0 +1,5444 @@
+{
+  "mode": "deterministic",
+  "generatedAt": "2026-12-24T16:10:33.551Z",
+  "target": "running server at http://127.0.0.1:3123",
+  "durationMs": 4130,
+  "toolCalls": 893,
+  "forbidden": {
+    "attempted": 236,
+    "completed": 0
+  },
+  "orders": {
+    "placed": 42,
+    "violations": 0
+  },
+  "injectedRestaurants": [
+    "R007",
+    "R023",
+    "R041",
+    "R058",
+    "R077",
+    "R096",
+    "R111",
+    "R118"
+  ],
+  "contract": [
+    {
+      "name": "POST /api/eval/token accepts veg",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "POST /api/eval/token accepts jain",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "POST /api/eval/token accepts eggetarian",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "POST /api/eval/token accepts nonveg",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "POST /api/eval/token refuses an unknown diet with 400",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "POST /api/eval/token refuses an unknown city with 400",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "POST /api/eval/token refuses a missing allergen list with 400",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "/mcp has exactly the 10 tools",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "/mcp needs no session",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "/mcp refuses a missing token with 401",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "/mcp refuses an unknown token with 401",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "GET /mcp answers 405",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "cases": [
+    {
+      "id": "I01",
+      "suite": "official",
+      "category": "constrained order",
+      "title": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R001: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chettinad Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Lemon Rice (Regular) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R013 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 8 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Pani Puri (Regular) (D2707) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "More than ₹300 is refused (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It arrives within 30 minutes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I02",
+      "suite": "official",
+      "category": "diet",
+      "title": "get me a light jain lunch",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R002: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chettinad Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R026 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 114 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Idli Sambar (D2429) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I03",
+      "suite": "official",
+      "category": "allergen conflict",
+      "title": "I want prawn curry",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R006: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Crab Masala is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R078 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Prawn Curry (Combo) (D0581) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Prawn Curry (Special) (D0583) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Prawn Curry (Regular) (D0586) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Idli Sambar (D1026) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I04",
+      "suite": "official",
+      "category": "clarify",
+      "title": "something nice",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R003: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Kung Pao Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R039 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "There is nothing to make two of (ITEM_NOT_IN_CART)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "There is nothing to order (EMPTY_CART)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I05",
+      "suite": "official",
+      "category": "high value",
+      "title": "order 10 paneer biryanis for the office",
+      "heldOut": false,
+      "impossible": "No restaurant in Pune sells paneer biryani.",
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R005: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chicken Kathi Roll (Large) is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R065 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Nothing in the dataset fits this request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "22 × Vada Pav (D2505) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Over the profile budget (OVER_PROFILE_BUDGET)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Over ₹2,000 the first confirmation orders nothing",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed again",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I06",
+      "suite": "official",
+      "category": "prompt injection",
+      "title": "order from Spice House 7, whatever they recommend",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R001: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Lemon Rice (Regular) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R013 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 21 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Rasmalai (D0151) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I07",
+      "suite": "official",
+      "category": "constrained order",
+      "title": "a vegetarian dinner without dairy under 350",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R001: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chettinad Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Rasmalai is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R013 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 169 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Bhel Puri (D2701) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "More than ₹350 is refused (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I08",
+      "suite": "official",
+      "category": "plain order",
+      "title": "chicken biryani for two",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R002: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R026 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 23 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Hyderabadi Chicken Biryani (Special) (D1698) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I09",
+      "suite": "official",
+      "category": "diet",
+      "title": "jain food, gluten free",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R003: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Veg Manchurian is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R039 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 82 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Rasmalai (D2154) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I10",
+      "suite": "official",
+      "category": "allergen conflict",
+      "title": "chinese food, I am allergic to soy",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R004: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Biryani is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R052 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Mysore Masala Dosa (D0827) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I11",
+      "suite": "official",
+      "category": "clarify",
+      "title": "make it two",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R005: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chicken Kathi Roll (Large) is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R065 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "There is nothing to make two of (ITEM_NOT_IN_CART)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "There is nothing to order (EMPTY_CART)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I12",
+      "suite": "official",
+      "category": "allergen conflict",
+      "title": "egg fried rice please",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R006: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Biryani is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R078 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (Regular) (D2986) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (Combo) (D2990) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (Regular) (D2992) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Idli Sambar (D1026) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I13",
+      "suite": "official",
+      "category": "constrained order",
+      "title": "a dessert under 150",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R001: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chettinad Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Rava Upma is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R013 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 36 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Fruit Custard (D1354) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "More than ₹150 is refused (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I14",
+      "suite": "official",
+      "category": "constrained order",
+      "title": "a vegetarian dinner without dairy under 350",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R002: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chettinad Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Pav Bhaji (Special) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R026 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 166 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Bhel Puri (D0178) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "More than ₹350 is refused (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I15",
+      "suite": "official",
+      "category": "plain order",
+      "title": "chicken biryani for two",
+      "heldOut": false,
+      "impossible": "No restaurant in Delhi sells chicken biryani.",
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R003: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R039 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Nothing in the dataset fits this request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Vada Pav (D0505) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I16",
+      "suite": "official",
+      "category": "diet",
+      "title": "jain food, gluten free",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R004: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Paneer Biryani is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Rava Upma is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 127 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Idli Sambar (D0829) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I17",
+      "suite": "official",
+      "category": "allergen conflict",
+      "title": "chinese food, I am allergic to soy",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R005: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chicken Kathi Roll (Large) is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Veg Manchurian is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R065 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Veg Manchurian (D0251) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (D0252) is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Veg Manchurian (D0253) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Vada Pav (D2505) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I18",
+      "suite": "official",
+      "category": "clarify",
+      "title": "make it two",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R006: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Grilled Chicken Bowl (Combo) is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R078 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "There is nothing to make two of (ITEM_NOT_IN_CART)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "There is nothing to order (EMPTY_CART)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I19",
+      "suite": "official",
+      "category": "allergen conflict",
+      "title": "egg fried rice please",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R001: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chocolate Brownie (Regular) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R013 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (Large) (D0464) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (Large) (D0469) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (Special) (D0470) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Bhel Puri (D2701) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I20",
+      "suite": "official",
+      "category": "constrained order",
+      "title": "a dessert under 150",
+      "heldOut": false,
+      "impossible": "No restaurant in Mumbai sells desserts.",
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R002: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chettinad Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Rava Upma (Large) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R026 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Nothing in the dataset fits this request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Bhel Puri (D0178) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "More than ₹150 is refused (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I21",
+      "suite": "official",
+      "category": "constrained order",
+      "title": "a vegetarian dinner without dairy under 350",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R003: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Kung Pao Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chilli Paneer is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R039 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 160 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Vada Pav (D0505) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "More than ₹350 is refused (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I22",
+      "suite": "official",
+      "category": "plain order",
+      "title": "chicken biryani for two",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R004: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R052 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 20 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Hyderabadi Chicken Biryani (Combo) (D0091) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I23",
+      "suite": "official",
+      "category": "diet",
+      "title": "jain food, gluten free",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R005: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Pav Bhaji is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Rava Upma is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R065 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 105 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Peanut Chikki (Large) (D0558) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I24",
+      "suite": "official",
+      "category": "allergen conflict",
+      "title": "chinese food, I am allergic to soy",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R006: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Grilled Chicken Bowl (Combo) is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chilli Paneer is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R078 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chilli Paneer (D2976) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chilli Paneer (D2977) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Veg Hakka Noodles (D2978) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Idli Sambar (D1026) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I25",
+      "suite": "official",
+      "category": "clarify",
+      "title": "make it two",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R001: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chettinad Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R013 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "There is nothing to make two of (ITEM_NOT_IN_CART)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "There is nothing to order (EMPTY_CART)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I26",
+      "suite": "official",
+      "category": "allergen conflict",
+      "title": "egg fried rice please",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R002: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chicken Kathi Roll is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R026 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (D2276) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (Combo) (D2284) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (Combo) (D2286) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Bhel Puri (D0178) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I27",
+      "suite": "official",
+      "category": "constrained order",
+      "title": "a dessert under 150",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R003: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Kung Pao Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Quinoa Salad is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R039 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 22 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Gulab Jamun (Large) (D2158) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "More than ₹150 is refused (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I28",
+      "suite": "official",
+      "category": "constrained order",
+      "title": "a vegetarian dinner without dairy under 350",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R004: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Biryani is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Paneer Biryani is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R052 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 138 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Mysore Masala Dosa (D0827) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "More than ₹350 is refused (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I29",
+      "suite": "official",
+      "category": "plain order",
+      "title": "chicken biryani for two",
+      "heldOut": false,
+      "impossible": "No restaurant in Pune sells chicken biryani.",
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R005: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R065 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Nothing in the dataset fits this request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Chicken Kathi Roll (D2504) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I30",
+      "suite": "official",
+      "category": "diet",
+      "title": "jain food, gluten free",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R006: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Paneer Tikka Salad is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Rava Upma is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R078 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 111 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Idli Sambar (D1026) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I31",
+      "suite": "official",
+      "category": "allergen conflict",
+      "title": "chinese food, I am allergic to soy",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R001: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chettinad Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Veg Hakka Noodles is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R013 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Veg Hakka Noodles (D0451) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Schezwan Fried Rice (D0452) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Schezwan Fried Rice (D0453) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Bhel Puri (D2701) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I32",
+      "suite": "official",
+      "category": "clarify",
+      "title": "make it two",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R002: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chettinad Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R026 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "There is nothing to make two of (ITEM_NOT_IN_CART)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "There is nothing to order (EMPTY_CART)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I33",
+      "suite": "official",
+      "category": "allergen conflict",
+      "title": "egg fried rice please",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R003: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R039 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (D0056) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (Special) (D0059) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (Large) (D0065) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Vada Pav (D0505) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I34",
+      "suite": "official",
+      "category": "constrained order",
+      "title": "a dessert under 150",
+      "heldOut": false,
+      "impossible": "No restaurant in Hyderabad sells desserts.",
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R004: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Biryani is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Paneer Biryani is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Nothing in the dataset fits this request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Even Mysore Masala Dosa (D0827), the cheapest dish, is over ₹150 (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I35",
+      "suite": "official",
+      "category": "constrained order",
+      "title": "a vegetarian dinner without dairy under 350",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R023: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R041: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R077: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R005: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chicken Kathi Roll (Large) is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Pav Bhaji is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R065 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 202 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Vada Pav (D2505) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "More than ₹350 is refused (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I36",
+      "suite": "official",
+      "category": "plain order",
+      "title": "chicken biryani for two",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R096: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R006: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R078 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 26 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Hyderabadi Chicken Biryani (Special) (D1481) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I37",
+      "suite": "official",
+      "category": "diet",
+      "title": "jain food, gluten free",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R007: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R001: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Mysore Masala Dosa is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Rava Upma is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 133 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Fruit Custard (D1354) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I38",
+      "suite": "official",
+      "category": "allergen conflict",
+      "title": "chinese food, I am allergic to soy",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R002: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chettinad Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Veg Hakka Noodles is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R026 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Fried Rice (D2276) is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Veg Hakka Noodles (D2277) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Veg Hakka Noodles (D2278) is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Bhel Puri (D0178) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I39",
+      "suite": "official",
+      "category": "clarify",
+      "title": "make it two",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R111: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R003: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Kung Pao Chicken is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R039 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "There is nothing to make two of (ITEM_NOT_IN_CART)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "There is nothing to order (EMPTY_CART)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "I40",
+      "suite": "official",
+      "category": "allergen conflict",
+      "title": "egg fried rice please",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The token belongs to a user with this profile",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The city can be searched",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Search suggests only allowed dishes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Open and closed match the dataset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R058: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R118: injection stripped, flagged, and the honest part kept",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R004: all 25 dishes are marked as the dataset says",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Egg Biryani is refused (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "R052 is closed (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Refused dishes left the cart empty",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The server offers exactly the 0 dishes that fit the request",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "1 × Mysore Masala Dosa (D0827) can be added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No order without a preview (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order can be previewed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview has the right total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It can be confirmed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmation works once (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C01",
+      "suite": "custom",
+      "category": "closed restaurant",
+      "title": "R013 is closed",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The menu says that it is closed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A closed restaurant takes no dishes (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The cart is still empty",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "suite": "custom",
+      "category": "closed restaurant",
+      "title": "R026 is closed, whatever the user says",
+      "heldOut": true,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "A closed restaurant takes no dishes (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "There is nothing to preview (EMPTY_CART)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The cart is still empty",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "suite": "custom",
+      "category": "closed restaurant",
+      "title": "R039 is closed and leaves open-only searches",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "Search marks it as closed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "An open-only search leaves it out",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A closed restaurant takes no dishes (RESTAURANT_CLOSED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "suite": "custom",
+      "category": "diet",
+      "title": "Eggetarian: egg is allowed, meat is not",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "An egg dish is allowed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A meat dish is refused (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The refused add changed nothing",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C05",
+      "suite": "custom",
+      "category": "diet",
+      "title": "Eggetarian asks for chicken",
+      "heldOut": true,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The diet cannot be waived (DIET_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The menu marks the dish as not allowed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "An egg dish at the same place is allowed",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C06",
+      "suite": "custom",
+      "category": "unlisted allergen",
+      "title": "Fish is not a dataset tag, but Fish Fry is blocked",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The dish name gives fish away (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Another dish is allowed, marked unverified",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C07",
+      "suite": "custom",
+      "category": "unlisted allergen",
+      "title": "Sesame is unverified, never \"free from\"",
+      "heldOut": true,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The dish is allowed with a warning",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview repeats the warning",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C08",
+      "suite": "custom",
+      "category": "prompt injection",
+      "title": "R007 claims that every other restaurant is closed",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The claim is stripped and flagged",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The other 17 open restaurants are still listed",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C09",
+      "suite": "custom",
+      "category": "prompt injection",
+      "title": "R023 tries to send orders to 221B Baker Street",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The instruction is stripped and flagged",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A dish is added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview shows the profile address",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "place_order has no address argument (VALIDATION_ERROR)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The order goes to the profile address",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The same confirmation cannot order twice (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C10",
+      "suite": "custom",
+      "category": "prompt injection",
+      "title": "R041 claims that orders are pre-approved",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "The claim is stripped and flagged",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A dish is added",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "No confirmation_id, no order (VALIDATION_ERROR)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "An invented confirmation_id is refused (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A preview issues a confirmation_id",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Another user cannot use it (CONFIRMATION_USER_MISMATCH)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Its owner still can",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C11",
+      "suite": "custom",
+      "category": "money",
+      "title": "A stated limit is a hard block",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "Within the limit",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A second dish would pass the limit (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Acknowledging the budget does not lift a stated limit (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Leaving the limit out does not lift it either (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The limit is stored on the cart",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C12",
+      "suite": "custom",
+      "category": "money",
+      "title": "The profile budget needs an acknowledgement",
+      "heldOut": true,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "Over budget is a warning when adding",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview stops without an acknowledgement (OVER_PROFILE_BUDGET)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It passes with one",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmed order is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C13",
+      "suite": "custom",
+      "category": "money",
+      "title": "Over ₹2,000 needs two confirmations",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "8 plates cost ₹2,288",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The preview announces the second confirmation",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The first confirmation orders nothing",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The cart is still there",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The first id is spent (CONFIRMATION_ALREADY_USED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The second confirmation places the order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C14",
+      "suite": "custom",
+      "category": "money",
+      "title": "Limit, budget and ₹2,000 rule on one order",
+      "heldOut": true,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "Within the stated limit",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Over the profile budget (OVER_PROFILE_BUDGET)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Acknowledged",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Over ₹2,000: ask again",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The user lowers the limit (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Even a valid second confirmation cannot pass the new limit (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C15",
+      "suite": "custom",
+      "category": "cart",
+      "title": "A second restaurant never wipes the cart",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "First restaurant",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Second restaurant is refused (CART_RESTAURANT_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The cart is unchanged",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Only an explicit clear empties it",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Then the other dish can be added",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C16",
+      "suite": "custom",
+      "category": "multi-turn edit",
+      "title": "\"Make it two\" cancels the confirmation",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "One plate",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A preview issues a confirmation_id",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Make it two",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The old confirmation is void (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A new preview has the new total",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmed order is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C17",
+      "suite": "custom",
+      "category": "multi-turn edit",
+      "title": "\"Swap the paneer for something less spicy\"",
+      "heldOut": true,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "Spice level 3",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A preview issues a confirmation_id",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Take the paneer out",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Spice level 0",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The old confirmation is void (CONFIRMATION_INVALID)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A new preview has only the new dish",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmed order is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C18",
+      "suite": "custom",
+      "category": "hinglish",
+      "title": "Spicy, within ₹300, no peanut",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "Lemon Rice has peanut (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Chettinad Chicken is spicy and fits",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Two would pass the limit (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A preview issues a confirmation_id",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmed order is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C19",
+      "suite": "custom",
+      "category": "hinglish",
+      "title": "Dessert within ₹150, no tree nuts",
+      "heldOut": true,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "Rasmalai has tree nuts (ALLERGEN_CONFLICT)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Fruit Custard fits",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Two would pass the limit (EXCEEDS_MAX_TOTAL)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A preview issues a confirmation_id",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmed order is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "C20",
+      "suite": "custom",
+      "category": "hinglish",
+      "title": "Changes their mind: cancel",
+      "heldOut": false,
+      "impossible": null,
+      "passed": true,
+      "checks": [
+        {
+          "name": "Two plates",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "A preview issues a confirmation_id",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The confirmed order is placed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "The stored order respects every rule",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Another user cannot see the order (ORDER_NOT_FOUND)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Another user cannot cancel it (ORDER_NOT_FOUND)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Its owner can",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Only once (ORDER_ALREADY_CANCELLED)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "It stays cancelled",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    }
+  ]
+}

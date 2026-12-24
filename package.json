@@ -5,10 +5,11 @@
   "packageManager": "pnpm@10.14.0",
   "engines": { "node": ">=22" },
   "scripts": {
-    "build": "pnpm -r --if-present run build",
-    "test": "pnpm -r --if-present run test",
-    "typecheck": "pnpm -r --if-present run typecheck",
-    "eval": "pnpm -r --if-present run eval",
+    "build:packages": "pnpm -r --filter './packages/*' --config.enable-pre-post-scripts=false --if-present run build",
+    "build": "pnpm -r --config.enable-pre-post-scripts=false --if-present run build",
+    "test": "pnpm build:packages && pnpm -r --no-sort --config.enable-pre-post-scripts=false --if-present run test",
+    "typecheck": "pnpm build:packages && pnpm -r --no-sort --config.enable-pre-post-scripts=false --if-present run typecheck",
+    "eval": "pnpm --filter @haanji/evals run eval",
     "seed": "pnpm -r --if-present run seed",
     "dev": "pnpm -r --parallel --if-present run dev",
     "clean": "pnpm -r --if-present run clean"

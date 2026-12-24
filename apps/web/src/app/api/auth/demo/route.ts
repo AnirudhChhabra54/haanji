@@ -1,12 +1,15 @@
 import { getCommerce } from '@/lib/commerce';
 import { createDemoAccount } from '@/lib/demo';
-import { route } from '@/lib/http';
+import { HttpError, route } from '@/lib/http';
 import { authLimiter } from '@/lib/rate-limit';
 import { publicUser, sessionCookie } from '@/lib/session';
 
-/** A fresh demo account with past orders, already signed in. */
+/** A fresh demo account with past orders, already signed in. `ALLOW_DEMO_MODE=false` turns it off. */
 export const POST = route(
   async (request) => {
+    if (process.env.ALLOW_DEMO_MODE?.trim().toLowerCase() === 'false') {
+      throw new HttpError(403, 'DEMO_DISABLED', 'Demo accounts are turned off here. Sign up instead.');
+    }
     const { user, sessionToken } = await createDemoAccount(await getCommerce());
     return Response.json(
       { user: publicUser(user) },

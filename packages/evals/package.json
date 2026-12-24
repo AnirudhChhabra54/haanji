@@ -1,0 +1,30 @@
+{
+  "name": "@haanji/evals",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Haanji evals: 40 official intents and 20 custom cases, as deterministic guardrail checks and as a multi-turn LLM benchmark, over the real eval-token and /mcp contracts.",
+  "type": "module",
+  "scripts": {
+    "build:deps": "pnpm --filter @haanji/agent run build",
+    "preeval": "pnpm run build:deps",
+    "eval": "tsx src/cli.ts",
+    "pretypecheck": "pnpm run build:deps",
+    "typecheck": "tsc -p tsconfig.json",
+    "pretest": "pnpm run build:deps",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@haanji/agent": "workspace:*",
+    "@haanji/commerce": "workspace:*",
+    "@haanji/mcp-server": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "ai": "^7.1.20",
+    "tsx": "^4.23.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0"
+  }
+}

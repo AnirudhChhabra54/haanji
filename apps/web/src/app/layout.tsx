@@ -11,7 +11,11 @@ const display = Fraunces({ subsets: ['latin', 'latin-ext'], axes: ['SOFT', 'WONK
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains' });
 const stamp = Rozha_One({ subsets: ['devanagari'], weight: '400', variable: '--font-rozha' });
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+
 export const metadata: Metadata = {
+  // The public address, for absolute links in page metadata. Vercel's own URL is the default there.
+  ...(appUrl ? { metadataBase: new URL(appUrl) } : {}),
   title: { default: 'Haanji: food ordering that asks first', template: '%s | Haanji' },
   description:
     'Order food by chat or voice in English or Hinglish. Every dish is checked against your diet, allergies and budget, and nothing is ordered until you confirm.',

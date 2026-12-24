@@ -1,5 +1,5 @@
 import type { CommerceService } from '@haanji/commerce';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as demo from '@/app/api/auth/demo/route';
 import * as me from '@/app/api/auth/me/route';
 import * as profile from '@/app/api/auth/profile/route';
@@ -122,6 +122,13 @@ describe('sessions', () => {
       headers: { origin: 'https://evil.example' },
     });
     expect([status, body.error.code]).toEqual([403, 'CROSS_SITE_REQUEST']);
+  });
+
+  it('has no demo accounts when ALLOW_DEMO_MODE is false', async () => {
+    vi.stubEnv('ALLOW_DEMO_MODE', 'false');
+    const { status, body } = await new Browser().call(demo.POST, { headers: freshIp(), body: {} });
+    vi.unstubAllEnvs();
+    expect([status, body.error.code]).toEqual([403, 'DEMO_DISABLED']);
   });
 
   it('starts a demo account with a usual order that can be ordered again', async () => {
