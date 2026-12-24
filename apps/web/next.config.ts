@@ -24,8 +24,8 @@ const config: NextConfig = {
       headers: [
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'X-Frame-Options', value: 'DENY' },
-        // Group links carry an invite code; do not pass them to other sites.
-        { key: 'Referrer-Policy', value: 'same-origin' },
+        // Other sites see only the origin, so the invite code in a group link stays here.
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       ],
     },
   ],

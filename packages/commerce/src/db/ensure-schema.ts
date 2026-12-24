@@ -138,12 +138,22 @@ const STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS order_items_order_idx ON order_items(order_id)`,
   `CREATE INDEX IF NOT EXISTS group_participants_code_idx ON group_participants(group_code)`,
   `CREATE INDEX IF NOT EXISTS group_cart_items_code_idx ON group_cart_items(group_code)`,
+  // Older versions stored raw edit keys (UUIDs) as participant ids. Replace them with their hashes,
+  // so that keys already handed out keep working. Changes nothing once done.
+  `INSERT INTO group_participants (id, group_code, display_name, diet, allergens, created_at)
+    SELECT encode(sha256(convert_to(id, 'UTF8')), 'hex'), group_code, display_name, diet, allergens, created_at
+    FROM group_participants WHERE length(id) = 36
+    ON CONFLICT (id) DO NOTHING`,
+  `UPDATE group_cart_items
+    SET participant_id = encode(sha256(convert_to(participant_id, 'UTF8')), 'hex')
+    WHERE length(participant_id) = 36`,
+  `DELETE FROM group_participants WHERE length(id) = 36`,
 ];
 
 /** Serialises first boot: concurrent `CREATE TABLE IF NOT EXISTS` can fail on Postgres. */
 export const SETUP_LOCK = sql`SELECT pg_advisory_xact_lock(724001)`;
 
-/** Create any missing tables and indexes. Safe to run on every boot. */
+/** Create any missing tables and indexes, and upgrade old rows. Safe to run on every boot. */
 export async function ensureSchema(db: Db): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.execute(SETUP_LOCK);

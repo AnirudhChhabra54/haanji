@@ -121,8 +121,11 @@ and allergies.
 - **Each dish is judged by whoever chose it.** A vegetarian host can order for a friend who eats
   chicken. The cart remembers its group (`carts.group_code`), so preview and place apply the same
   rule. Extra portions that the host adds are judged by the host's profile.
-- **Edit keys are private.** Joining returns a `participantId`, which is that person's key to their own
-  dishes. It is kept in an HttpOnly cookie, and everyone else sees only a hash of it.
+- **Edit keys are private.** Joining returns a random key once, as `participantId`, and sets it as an
+  HttpOnly cookie. The database stores only its SHA-256, which is also the person's id in the group, and
+  others see the first 16 characters of that. Neither works as a key. Hashes are compared with
+  `timingSafeEqual`. A wrong key gets `403`, no key `401`. The host can also use their signed-in session.
+  Rows from older versions held the raw key; they are hashed at startup, and those keys keep working.
 - **Only the host checks out**, through the normal preview and confirmation.
 
 ## Threat model
@@ -143,14 +146,17 @@ dish, no access to other users.
 
 | Threat | Defence |
 | --- | --- |
-| Reworded injections, fake system messages, invisible characters | Pattern groups for each kind, after Unicode normalisation. Not complete |
+| Reworded injections, fake system messages | Pattern groups for each kind. Not complete |
+| Disguised injections: look-alike or spaced letters, digits for letters, hidden characters, HTML entities, Markdown, wrapped lines | Undone in a copy of the text that is used only for matching. New encodings can still get through |
 | Injection in a language the patterns do not cover | The rules in code. The sanitizer is only the first layer |
 | Replayed, invented or stolen `confirmation_id` | Single use, hashed, bound to user and cart, 10 minutes |
 | Price change between preview and order | Unit prices are in the hash |
 | Guessing another user's order id | Answered exactly like an id that does not exist |
-| Leaked database | No raw tokens, confirmation ids or passwords in it. Group edit keys are stored as they are |
+| Leaked database | No raw tokens, confirmation ids, group edit keys or passwords in it. Names, addresses, allergies and invite codes are stored as they are |
 | Forged chat history | History is kept on the server and never read from the browser |
 | Cross-site requests | `SameSite=Lax` cookies and an origin check; `/mcp` reads no cookies |
+| Malformed or huge requests | Zod schemas for bodies, queries and path parameters; characters that Postgres cannot store get `400`; bodies over 64 KB get `413` |
+| Errors that reveal internals | Unexpected errors become a fixed message. `/api/health` reports counts and the provider's name, never a key or a reason |
 | A rule that crashes | It counts as a violation, so the action is blocked |
 
 ### What is not covered

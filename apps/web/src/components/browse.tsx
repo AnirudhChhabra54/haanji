@@ -73,14 +73,14 @@ export function Browse() {
           <option value="">Any</option>
           {CUISINES.map((c) => <option key={c}>{c}</option>)}
         </Select>
-        <Select label="Food" {...bind('food')}>
+        <Select className="col-span-2 sm:col-span-1" label="Food" {...bind('food')}>
           <option value="">Any</option>
           <option value="vegOnly">Veg only</option>
           <option value="jainOnly">Jain only</option>
         </Select>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-1">
           <Select label="Spice from" {...bind('minSpice')}><option value="">Any</option>{spice}</Select>
-          <Select label="to" {...bind('maxSpice')}><option value="">Any</option>{spice}</Select>
+          <Select label="Spice to" {...bind('maxSpice')}><option value="">Any</option>{spice}</Select>
         </div>
         <Field label="Dish up to (₹)" type="number" min={0} placeholder="Any" {...bind('maxPrice')} />
         <Field label="Arrives within (min)" type="number" min={1} placeholder="Any" {...bind('maxEtaMinutes')} />
@@ -134,7 +134,7 @@ export function Browse() {
                   <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
                     <Badge tone="green">{r.compatibleDishCount} allowed</Badge>
                     {r.blockedDishCount > 0 && <Badge tone="red">{r.blockedDishCount} blocked for you</Badge>}
-                    <Button size="sm" variant="secondary" className="ml-auto" aria-label={`Open the menu of ${r.name}`} onClick={() => setOpenId(r.id)}>
+                    <Button size="sm" variant="secondary" className="ml-auto" aria-label={`See menu of ${r.name}`} onClick={() => setOpenId(r.id)}>
                       See menu
                     </Button>
                   </div>

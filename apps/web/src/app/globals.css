@@ -5,6 +5,8 @@
   --color-husk: #f3ebdd;
   --color-line: #e8dfd1;
   --color-line-strong: #cdbfa9;
+  /* Edges of inputs: at least 3:1 against white and canvas (WCAG 1.4.11). */
+  --color-field: #8f806b;
   --color-ink: #1f1915;
   --color-walnut: #6b5e52;
   --color-tandoor: #c84b31;
@@ -40,6 +42,8 @@
   button, [role='button'], label, select, summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--color-tandoor); outline-offset: 2px; }
+  /* Focused by the skip link, only to move the reading position. */
+  main:focus { outline: none; }
   dialog { color: inherit; }
   dialog::backdrop { background: rgb(31 25 21 / 0.45); }
 }

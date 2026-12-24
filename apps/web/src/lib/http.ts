@@ -1,5 +1,6 @@
 import { CommerceError, type User } from '@haanji/commerce';
 import { z } from 'zod';
+import { id } from './schemas';
 import { clientIp, type RateLimiter } from './rate-limit';
 import { getSessionUser } from './session';
 
@@ -28,6 +29,7 @@ const STATUS: Record<string, number> = {
   VALIDATION_ERROR: 400,
   INVALID_CREDENTIALS: 401,
   GROUP_HOST_ONLY: 403,
+  GROUP_EDIT_FORBIDDEN: 403,
   ITEM_NOT_IN_CART: 404,
   EMAIL_TAKEN: 409,
   CART_RESTAURANT_CONFLICT: 409,
@@ -86,6 +88,7 @@ function rejectCrossSite(request: Request): void {
 }
 
 interface Context<P> {
+  /** In a production build, Next.js resolves this to undefined for a path without parameters. */
   params: Promise<P>;
 }
 type NoParams = Record<never, string>;
@@ -106,6 +109,35 @@ export function limit(limiter: RateLimiter, key: string): void {
   }
 }
 
+/** Far above any real request. Without a limit, one large body could exhaust the server's memory. */
+const MAX_BODY_BYTES = 64 * 1024;
+
+async function readText(request: Request): Promise<string> {
+  const tooLarge = () =>
+    new HttpError(413, 'PAYLOAD_TOO_LARGE', `The request body is over ${MAX_BODY_BYTES} bytes.`);
+  if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) throw tooLarge();
+  if (!request.body) return '';
+  // The header can be missing, so count as well. Leaving the loop early cancels the stream.
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of request.body as unknown as AsyncIterable<Uint8Array>) {
+    size += chunk.byteLength;
+    if (size > MAX_BODY_BYTES) throw tooLarge();
+    chunks.push(chunk);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
+}
+
+/** Postgres cannot store NUL or half a surrogate pair. Refuse them here, or they become a 500. */
+function requireStorable(value: unknown): unknown {
+  if (typeof value === 'string' && /[\0\p{Surrogate}]/u.test(value)) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'The request contains invalid characters.');
+  }
+  return value;
+}
+
+const pathParams = z.record(z.string(), id);
+
 /** A public route: errors become `{ error: { code, message, ... } }`, and nothing is cached. */
 export function route<P = NoParams>(
   handler: (request: Request, params: P) => Promise<Response>,
@@ -116,7 +148,9 @@ export function route<P = NoParams>(
     try {
       if (!allowCrossSite) rejectCrossSite(request);
       if (limiter) limit(limiter, clientIp(request));
-      response = await handler(request, await context.params);
+      const params = pathParams.parse((await context.params) ?? {});
+      Object.values(params).forEach(requireStorable);
+      response = await handler(request, params as P);
     } catch (error) {
       response = errorResponse(request, error);
     }
@@ -137,12 +171,13 @@ export const userRoute = <P = NoParams>(
 
 /** Validate the JSON body. An absent body counts as `{}`. */
 export async function readBody<S extends z.ZodType>(request: Request, schema: S): Promise<z.output<S>> {
-  const text = await request.text();
+  const text = await readText(request);
   let body: unknown = {};
   if (text.trim()) {
     try {
-      body = JSON.parse(text);
-    } catch {
+      body = JSON.parse(text, (_key, value) => requireStorable(value));
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
       throw new HttpError(400, 'VALIDATION_ERROR', 'The request body is not valid JSON.');
     }
   }
@@ -150,4 +185,8 @@ export async function readBody<S extends z.ZodType>(request: Request, schema: S)
 }
 
 export const readQuery = <S extends z.ZodType>(request: Request, schema: S): z.output<S> =>
-  schema.parse(Object.fromEntries(new URL(request.url).searchParams));
+  schema.parse(
+    Object.fromEntries(
+      [...new URL(request.url).searchParams].map(([key, value]) => [key, requireStorable(value)]),
+    ),
+  );

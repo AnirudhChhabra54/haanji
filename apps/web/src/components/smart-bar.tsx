@@ -46,7 +46,7 @@ export function SmartBar({ weather, onWeather }: { weather: Weather; onWeather(w
                 type="button"
                 aria-pressed={weather === value}
                 onClick={() => onWeather(value)}
-                className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-walnut aria-pressed:bg-white aria-pressed:text-ink"
+                className="flex h-8 items-center gap-1.5 rounded-md px-1.5 text-sm sm:px-2.5 font-medium text-walnut aria-pressed:bg-white aria-pressed:text-ink"
               >
                 <Icon aria-hidden className="size-4" />
                 {label}

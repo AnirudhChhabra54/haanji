@@ -248,7 +248,7 @@ export function Chat({
         }}
       >
         {dictation.problem && <p role="alert" className="mb-2 text-sm text-chili">{dictation.problem}</p>}
-        <div className="flex items-end gap-2 rounded-xl border border-line-strong bg-white p-1.5 focus-within:border-tandoor">
+        <div className="flex items-end gap-2 rounded-xl border border-field bg-white p-1.5 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-tandoor">
           <textarea
             aria-label="Message Haanji"
             rows={1}
@@ -262,7 +262,7 @@ export function Chat({
                 void send(draft);
               }
             }}
-            className="field-sizing-content max-h-36 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2 outline-none"
+            className="field-sizing-content max-h-36 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2 outline-none placeholder:text-walnut"
           />
           <Button
             variant="quiet"

@@ -3,7 +3,7 @@ import { getCommerce } from '@/lib/commerce';
 import { readBody, userRoute } from '@/lib/http';
 import { amount } from '@/lib/schemas';
 
-const body = z.object({
+const body = z.strictObject({
   acknowledgeOverBudget: z.boolean().optional(),
   maxTotal: amount.nullable().optional(),
 });

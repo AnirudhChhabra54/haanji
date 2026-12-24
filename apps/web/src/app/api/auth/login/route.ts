@@ -4,7 +4,7 @@ import { readBody, route } from '@/lib/http';
 import { authLimiter } from '@/lib/rate-limit';
 import { publicUser, sessionCookie } from '@/lib/session';
 
-const body = z.object({ email: z.string().max(254), password: z.string().max(200) });
+const body = z.strictObject({ email: z.string().max(254), password: z.string().max(200) });
 
 export const POST = route(
   async (request) => {

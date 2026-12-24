@@ -1,7 +1,11 @@
 import { DIETS, WEATHERS } from '@haanji/commerce';
 import { z } from 'zod';
 
-/** Shapes only. City names, quantities and lengths are checked again by @haanji/commerce. */
+/**
+ * Shapes only. Request bodies are strict, so that a misspelt `maxTotal` is an error and not a limit
+ * that is silently dropped. `/api/eval/token` and `/api/chat` ignore extra fields on purpose.
+ * City names, quantities and lengths are checked again by @haanji/commerce.
+ */
 export const diet = z.enum(DIETS);
 export const allergens = z.array(z.string().max(60)).max(50);
 export const amount = z.number().finite().nonnegative();
@@ -9,7 +13,7 @@ export const weather = z.enum(WEATHERS);
 export const quantity = z.number().int();
 export const id = z.string().trim().min(1).max(100);
 
-export const profile = z.object({
+export const profile = z.strictObject({
   name: z.string().max(100).optional(),
   city: z.string().max(60).optional(),
   address: z.string().max(300).optional(),

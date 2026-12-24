@@ -176,7 +176,7 @@ function OrderSlip() {
               )}
               <label className="flex items-center justify-between gap-3 text-sm">
                 <span className="text-walnut">Set a hard limit for this cart (optional)</span>
-                <span className="flex h-9 w-28 items-center rounded-md border border-line-strong bg-white px-2 focus-within:border-tandoor">
+                <span className="flex h-9 w-28 items-center rounded-md border border-field bg-white px-2 focus-within:outline-2 focus-within:outline-tandoor">
                   ₹
                   <input
                     type="number"
@@ -185,7 +185,7 @@ function OrderSlip() {
                     value={cap}
                     placeholder={cart.maxTotal?.toString()}
                     onChange={(e) => setCap(e.target.value)}
-                    className="w-full bg-transparent pl-1 outline-none"
+                    className="w-full bg-transparent pl-1 outline-none placeholder:text-walnut"
                   />
                 </span>
               </label>

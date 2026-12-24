@@ -11,6 +11,8 @@
   "files": ["dist", "README.md"],
   "scripts": {
     "build": "pnpm run clean && tsc -p tsconfig.build.json",
+    "demo": "pnpm run build && node --experimental-strip-types --disable-warning=ExperimentalWarning examples/pharmacy-demo.ts",
+    "pretypecheck": "pnpm run build",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""

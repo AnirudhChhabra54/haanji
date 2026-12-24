@@ -1,7 +1,7 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { GuardEngine } from '@haanji/guard';
 import { and, asc, eq } from 'drizzle-orm';
-import type { User } from './auth.js';
+import { hashToken, type User } from './auth.js';
 import {
   loadCart,
   loadUser,
@@ -52,6 +52,7 @@ export interface GroupView {
   hostName: string;
   restaurant: PublicRestaurant | null;
   participants: {
+    /** SHA-256 of the person's edit key. It does not work as a key itself. */
     id: string;
     name: string;
     diet: Diet;
@@ -62,6 +63,25 @@ export interface GroupView {
   total: number;
   /** To the host's address. */
   etaMinutes: number | null;
+}
+
+/**
+ * Who is changing dishes: the raw edit key that joining returned as `participantId`, or the host's
+ * signed-in account, which needs no key.
+ */
+export type GroupActor = { participantId: string } | { hostUserId: string };
+
+/** Whether `key` is the edit key behind a participant's stored hash. */
+export const isEditKeyFor = (key: string, participant: { id: string }): boolean => {
+  const actual = Buffer.from(hashToken(key));
+  const stored = Buffer.from(participant.id);
+  return actual.length === stored.length && timingSafeEqual(actual, stored);
+};
+
+/** Only the hash is stored, as the participant's id. The raw key is returned once. */
+function newEditKey(): { key: string; id: string } {
+  const key = randomUUID();
+  return { key, id: hashToken(key) };
 }
 
 type GuardFor = (tx: Db, at: number) => { store: DbConfirmationStore; engine: GuardEngine };
@@ -117,6 +137,24 @@ export function createGroupService(
       .from(groupParticipants)
       .where(eq(groupParticipants.groupCode, code))
       .orderBy(asc(groupParticipants.createdAt), asc(groupParticipants.id));
+
+  /** People are in joining order, so the host is the first. */
+  function requireActor(
+    group: GroupSessionRow,
+    people: GroupParticipantRow[],
+    actor: GroupActor,
+  ): GroupParticipantRow {
+    const person =
+      'hostUserId' in actor
+        ? group.hostUserId === actor.hostUserId && people[0]
+        : people.find((p) => isEditKeyFor(actor.participantId, p));
+    if (!person) {
+      throw new CommerceError('GROUP_EDIT_FORBIDDEN', 'This is not a valid key for this group order.', {
+        remediation: 'Join the group order to add your own dishes.',
+      });
+    }
+    return person;
+  }
 
   const toCartLine = ({ item, dish }: GroupLine): CartLine => ({ dish, quantity: item.quantity });
 
@@ -218,9 +256,9 @@ export function createGroupService(
           title,
           createdAt,
         });
-        const participantId = randomUUID();
+        const { key: participantId, id } = newEditKey();
         await tx.insert(groupParticipants).values({
-          id: participantId,
+          id,
           groupCode: code,
           displayName: host.name,
           diet: host.diet,
@@ -235,7 +273,7 @@ export function createGroupService(
       return view(db, code);
     },
 
-    /** Friends need only the code, not an account. */
+    /** Friends need only the code, not an account. `participantId` is their raw edit key. */
     async joinGroupParticipant(
       code: string,
       input: { displayName: string; diet: Diet; allergens?: string[] },
@@ -248,9 +286,9 @@ export function createGroupService(
         if ((await loadParticipants(tx, group.code)).length >= MAX_PARTICIPANTS) {
           throw new CommerceError('GROUP_FULL', `A group can have ${MAX_PARTICIPANTS} people.`);
         }
-        const participantId = randomUUID();
+        const { key: participantId, id } = newEditKey();
         await tx.insert(groupParticipants).values({
-          id: participantId,
+          id,
           groupCode: group.code,
           displayName,
           diet,
@@ -264,16 +302,13 @@ export function createGroupService(
     /** Adds to any quantity this participant already has of the dish. */
     async addGroupItem(
       code: string,
-      input: { participantId: string; dishId: string; quantity?: number },
+      input: GroupActor & { dishId: string; quantity?: number },
     ): Promise<GroupView> {
       const added = requireQuantity(input.quantity ?? 1, 1);
       return db.transaction(async (tx) => {
         const group = await requireOpenGroup(tx, code);
         const people = await loadParticipants(tx, group.code);
-        const participant = people.find((p) => p.id === input.participantId);
-        if (!participant) {
-          throw new CommerceError('PARTICIPANT_NOT_FOUND', 'Join this group order first.');
-        }
+        const participant = requireActor(group, people, input);
         const { dish, restaurant } = await requireDish(tx, input.dishId);
         const lines = await loadLines(tx, group.code);
         const current = group.restaurantId ?? lines[0]?.dish.restaurantId;
@@ -324,17 +359,18 @@ export function createGroupService(
     /** Participants remove their own items. */
     async removeGroupItem(
       code: string,
-      input: { participantId: string; itemId: string },
+      input: GroupActor & { itemId: string },
     ): Promise<GroupView> {
       return db.transaction(async (tx) => {
         const group = await requireOpenGroup(tx, code);
+        const participant = requireActor(group, await loadParticipants(tx, group.code), input);
         const removed = await tx
           .delete(groupCartItems)
           .where(
             and(
               eq(groupCartItems.id, input.itemId),
               eq(groupCartItems.groupCode, group.code),
-              eq(groupCartItems.participantId, input.participantId),
+              eq(groupCartItems.participantId, participant.id),
             ),
           )
           .returning({ id: groupCartItems.id });

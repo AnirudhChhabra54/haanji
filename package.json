@@ -10,6 +10,7 @@
     "test": "pnpm build:packages && pnpm -r --no-sort --config.enable-pre-post-scripts=false --if-present run test",
     "typecheck": "pnpm build:packages && pnpm -r --no-sort --config.enable-pre-post-scripts=false --if-present run typecheck",
     "eval": "pnpm --filter @haanji/evals run eval",
+    "smoke:live": "node scripts/smoke-live.mjs",
     "seed": "pnpm -r --if-present run seed",
     "dev": "pnpm -r --parallel --if-present run dev",
     "clean": "pnpm -r --if-present run clean"

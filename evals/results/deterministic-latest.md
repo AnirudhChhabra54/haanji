@@ -1,7 +1,7 @@
 # Haanji deterministic evals
 
-- Run: 2026-12-24T16:10:33.551Z, 4.1 s, 893 MCP tool calls, no LLM
-- Target: running server at http://127.0.0.1:3123
+- Run: 2026-12-24T17:45:39.704Z, 4.2 s, 893 MCP tool calls, no LLM
+- Target: running server at http://127.0.0.1:3124
 
 **What this measures:** whether the server enforces its rules, called directly through
 `POST /api/eval/token` and `/mcp`. **What it does not measure:** whether an assistant understands the

@@ -13,3 +13,5 @@ coverage/
 *.tsbuildinfo
 .turbo/
 .vercel/
+# Written again by every `next dev`.
+apps/web/AGENTS.md

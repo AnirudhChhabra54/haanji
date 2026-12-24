@@ -27,7 +27,14 @@ export function Nav() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-canvas">
+    <header
+      className="sticky top-0 z-40 border-b border-line bg-canvas"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !open) return;
+        setOpen(false);
+        event.currentTarget.querySelector<HTMLElement>('[aria-controls="site-links"]')?.focus();
+      }}
+    >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6">
         <Link href="/" className="font-display text-2xl font-black text-tandoor" aria-label="Haanji, home">
           Haanji
@@ -51,10 +58,11 @@ export function Nav() {
           aria-label={open ? 'Close menu' : 'Open menu'}
           onClick={() => setOpen(!open)}
         >
-          {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          {open ? <X aria-hidden className="size-5" /> : <Menu aria-hidden className="size-5" />}
         </Button>
         <nav
           id="site-links"
+          aria-label="Main"
           className={`${open ? 'flex' : 'hidden'} absolute inset-x-0 top-full flex-col gap-1 border-b border-line bg-canvas p-4 lg:static lg:ml-auto lg:flex lg:flex-row lg:border-0 lg:p-0`}
         >
           {LINKS.map(({ href, label, icon: Icon }) => {

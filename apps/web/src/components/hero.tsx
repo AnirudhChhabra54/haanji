@@ -49,7 +49,7 @@ function SampleSlip() {
 
 export function Hero() {
   return (
-    <main className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:py-14">
+    <main id="main" tabIndex={-1} className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:py-14">
       <div className="space-y-8">
         <div>
           <h1 className="font-display text-5xl leading-[1.02] font-black text-balance sm:text-6xl">

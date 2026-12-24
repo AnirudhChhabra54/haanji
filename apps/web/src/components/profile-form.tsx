@@ -7,10 +7,11 @@ import type { ApiErrorBody } from '@/lib/http';
 import { CITIES } from '@/lib/options';
 import type { PublicUser } from '@/lib/session';
 import { useApp } from './app-provider';
+import { RequireUser } from './auth-card';
 import { AllergenPicker, DietPicker } from './profile-fields';
 import { Button, Field, Problem, Select } from './ui';
 
-export function ProfileForm({ user }: { user: PublicUser }) {
+function ProfileForm({ user }: { user: PublicUser }) {
   const { updateUser, toast } = useApp();
   const [diet, setDiet] = useState<Diet>(user.diet);
   const [allergens, setAllergens] = useState(user.allergens);
@@ -78,5 +79,14 @@ export function ProfileForm({ user }: { user: PublicUser }) {
         <Button type="submit" busy={busy}>Save profile</Button>
       </div>
     </form>
+  );
+}
+
+export function Profile() {
+  const { user } = useApp();
+  return (
+    <RequireUser reason="Sign in to edit your profile.">
+      {user && <ProfileForm key={user.email} user={user} />}
+    </RequireUser>
   );
 }

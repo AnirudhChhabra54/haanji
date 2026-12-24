@@ -18,7 +18,7 @@ export function Workspace() {
   const count = cart?.items.reduce((n, i) => n + i.quantity, 0) ?? 0;
 
   return (
-    <main className="mx-auto flex h-[calc(100dvh-65px)] max-w-[1440px] flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_410px]">
+    <main id="main" tabIndex={-1} className="mx-auto flex h-[calc(100dvh-65px)] max-w-[1440px] flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_410px]">
       <h1 className="sr-only">Order with Haanji</h1>
       <div role="group" aria-label="View" className="grid shrink-0 grid-cols-2 border-b border-line lg:hidden">
         {(['chat', 'slip'] as const).map((t) => (

@@ -4,9 +4,13 @@ import * as demo from '@/app/api/auth/demo/route';
 import * as me from '@/app/api/auth/me/route';
 import * as profile from '@/app/api/auth/profile/route';
 import * as signup from '@/app/api/auth/signup/route';
+import * as token from '@/app/api/auth/tokens/[id]/route';
+import * as tokens from '@/app/api/auth/tokens/route';
+import * as cartItem from '@/app/api/cart/items/[dishId]/route';
 import * as cartItems from '@/app/api/cart/items/route';
 import * as preview from '@/app/api/cart/preview/route';
 import * as menu from '@/app/api/catalog/restaurants/[id]/route';
+import * as catalog from '@/app/api/catalog/restaurants/route';
 import * as chat from '@/app/api/chat/route';
 import * as evalToken from '@/app/api/eval/token/route';
 import * as groupCheckout from '@/app/api/groups/[code]/checkout/route';
@@ -15,8 +19,10 @@ import * as groupItems from '@/app/api/groups/[code]/items/route';
 import * as groupJoin from '@/app/api/groups/[code]/join/route';
 import * as group from '@/app/api/groups/[code]/route';
 import * as groups from '@/app/api/groups/route';
+import * as health from '@/app/api/health/route';
 import * as orderCancel from '@/app/api/orders/[id]/cancel/route';
 import * as orderStream from '@/app/api/orders/[id]/stream/route';
+import * as order from '@/app/api/orders/[id]/route';
 import * as orders from '@/app/api/orders/route';
 import * as usual from '@/app/api/usual/route';
 import * as mcp from '@/app/mcp/route';
@@ -228,15 +234,158 @@ describe('group orders', () => {
     const theft = await passerBy.call(groupItem.DELETE, {
       method: 'DELETE',
       params: { ...params, itemId: item.id },
-      query: `?participantId=${item.participantId}`,
+      body: { participantId: item.participantId },
     });
-    expect(theft.status).toBe(404);
+    expect([theft.status, theft.body.error.code]).toEqual([403, 'GROUP_EDIT_FORBIDDEN']);
+    const anonymous = await passerBy.call(groupItems.POST, { params, body: { dishId: VEG } });
+    expect([anonymous.status, anonymous.body.error.code]).toEqual([401, 'NOT_IN_GROUP']);
 
     expect((await friend.call(groupCheckout.POST, { params, body: {} })).status).toBe(401);
     expect((await (await signedIn()).call(groupCheckout.POST, { params, body: {} })).status).toBe(403);
     const { body } = await host.call(groupCheckout.POST, { params, body: {} });
     expect(body.preview.confirmationId).toBeTruthy();
     expect(body.cart.items).toHaveLength(2);
+  });
+});
+
+describe('group edit keys', () => {
+  async function groupWithFriend() {
+    const host = await signedIn();
+    const { code } = (await host.call(groups.POST, { body: { restaurantId: 'R019' } })).body;
+    const params = { code: code as string };
+    const friend = new Browser();
+    const { body } = await friend.call(groupJoin.POST, {
+      params,
+      body: { displayName: 'Asha', diet: 'nonveg', allergens: [] },
+    });
+    return { host, friend, params, key: body.participantId as string };
+  }
+
+  it('returns the key once and never again, and refuses the stored hash as a key', async () => {
+    const { host, friend, params, key } = await groupWithFriend();
+    const stored = (await commerce.groups.getGroupSession(params.code)).participants;
+    expect(stored.every((p) => /^[0-9a-f]{64}$/.test(p.id))).toBe(true);
+    for (const viewer of [host, friend]) {
+      expect(JSON.stringify((await viewer.call(group.GET, { params })).body)).not.toContain(key);
+    }
+    // Clients without cookies send the key itself.
+    const app = new Browser();
+    const add = (participantId: string) =>
+      app.call(groupItems.POST, { params, body: { dishId: VEG, participantId } });
+    for (const wrong of [stored[1]!.id, crypto.randomUUID()]) {
+      expect((await add(wrong)).body.error.code).toBe('GROUP_EDIT_FORBIDDEN');
+    }
+    const added = await add(key);
+    expect(added.status).toBe(200);
+    expect(added.body.group.items[0].participantId).toBe(added.body.group.you);
+  });
+
+  it('does not fall back to the cookie when a wrong key is sent', async () => {
+    const { friend, params } = await groupWithFriend();
+    const body = { dishId: VEG, participantId: 'wrong' };
+    expect((await friend.call(groupItems.POST, { params, body })).status).toBe(403);
+  });
+
+  it('knows the host by session on a device without the cookie, and nobody else', async () => {
+    const { host, params } = await groupWithFriend();
+    host.cookies.delete(`haanji_group_${params.code}`);
+    const added = await host.call(groupItems.POST, { params, body: { dishId: VEG } });
+    expect(added.status).toBe(200);
+    const stranger = await signedIn();
+    expect((await stranger.call(groupItems.POST, { params, body: { dishId: VEG } })).status).toBe(401);
+  });
+});
+
+describe('GET /api/health', () => {
+  const FIELDS = ['status', 'dbMode', 'restaurantCount', 'dishCount', 'aiConfigured', 'aiProvider'];
+
+  it('reports the dataset and the provider, but no key', async () => {
+    vi.stubEnv('AI_PROVIDER', 'groq');
+    vi.stubEnv('GROQ_API_KEY', 'gsk_top_secret');
+    const { status, body } = await new Browser().call(health.GET);
+    vi.unstubAllEnvs();
+    expect(status).toBe(200);
+    expect(body).toEqual({
+      status: 'ok',
+      dbMode: 'memory',
+      restaurantCount: 120,
+      dishCount: 3000,
+      aiConfigured: true,
+      aiProvider: 'groq',
+    });
+    expect(Object.keys(body)).toEqual(FIELDS);
+  });
+
+  it('answers 503 without details when the database is down', async () => {
+    const working = globalThis.__haanjiCommerce;
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    globalThis.__haanjiCommerce = Promise.reject(new Error('connect postgres://admin:hunter2@db'));
+    const { status, body } = await new Browser().call(health.GET);
+    globalThis.__haanjiCommerce = working;
+    log.mockRestore();
+    expect([status, body.status]).toEqual([503, 'error']);
+    expect(JSON.stringify(body)).not.toMatch(/hunter2|postgres|stack/);
+  });
+});
+
+describe('input validation', () => {
+  it('refuses characters that Postgres cannot store with 400, wherever they are', async () => {
+    const browser = await signedIn();
+    const calls = [
+      browser.call(order.GET, { params: { id: 'a\0b' } }),
+      browser.call(group.GET, { params: { code: '\0' } }),
+      browser.call(cartItems.POST, { body: { dishId: 'D\0' } }),
+      browser.call(profile.PATCH, { method: 'PATCH', body: { allergens: ['\ud800'] } }),
+      browser.call(catalog.GET, { query: '?query=%00' }),
+      browser.call(catalog.GET, { query: '?group=%00' }),
+    ];
+    for (const { status, body } of await Promise.all(calls)) {
+      expect([status, body.error.code]).toEqual([400, 'VALIDATION_ERROR']);
+    }
+  });
+
+  it('refuses unknown fields, such as a misspelt spending limit', async () => {
+    const browser = await signedIn();
+    const { status, body } = await browser.call(cartItems.POST, { body: { dishId: VEG, maxTotl: 100 } });
+    expect(status).toBe(400);
+    expect(body.error.message).toContain('maxTotl');
+    expect((await browser.call(preview.POST, { body: { deliveryAddress: 'x' } })).status).toBe(400);
+  });
+
+  it('refuses bodies over 64 KB, with or without a Content-Length', async () => {
+    const body = JSON.stringify({ email: 'x'.repeat(70_000), password: 'y' });
+    const plain = await new Browser().call(signup.POST, { headers: freshIp(), body });
+    const declared = await new Browser().call(signup.POST, {
+      headers: { ...freshIp(), 'content-length': '70000' },
+      body: '{}',
+    });
+    for (const reply of [plain, declared]) {
+      expect([reply.status, reply.body.error.code]).toEqual([413, 'PAYLOAD_TOO_LARGE']);
+    }
+  });
+});
+
+describe('isolation between users', () => {
+  it("keeps one user's orders, cart and tokens from another", async () => {
+    const [owner, other] = [await signedIn(), await signedIn()];
+    await owner.call(cartItems.POST, { body: { dishId: VEG } });
+    const { id } = (await owner.call(tokens.POST, { body: { label: 'mine' } })).body;
+    const { confirmationId } = (await owner.call(preview.POST, { body: {} })).body.preview;
+
+    expect((await other.call(tokens.GET)).body.tokens).toEqual([]);
+    expect((await other.call(token.DELETE, { method: 'DELETE', params: { id } })).status).toBe(404);
+    const change = { method: 'PATCH', params: { dishId: VEG }, body: { quantity: 0 } };
+    expect((await other.call(cartItem.PATCH, change)).status).toBe(404);
+    // With the same cart, so that only the user differs.
+    await other.call(cartItems.POST, { body: { dishId: VEG } });
+    const stolen = await other.call(orders.POST, { body: { confirmationId } });
+    expect(stolen.status).toBe(409);
+    expect((await other.call(orders.GET)).body.orders).toEqual([]);
+
+    const placed = await owner.call(orders.POST, { body: { confirmationId } });
+    expect(placed.status).toBe(201);
+    const params = { id: placed.body.order.orderId as string };
+    expect((await other.call(order.GET, { params })).status).toBe(404);
   });
 });
 

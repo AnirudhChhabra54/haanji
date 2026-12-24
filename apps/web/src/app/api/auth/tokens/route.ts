@@ -8,7 +8,7 @@ export const GET = userRoute(async (user) =>
 
 /** The only response that contains the full token. */
 export const POST = userRoute(async (user, request) => {
-  const { label } = await readBody(request, z.object({ label: z.string().max(80).optional() }));
+  const { label } = await readBody(request, z.strictObject({ label: z.string().max(80).optional() }));
   const created = await (await getCommerce()).auth.createMcpToken(user.id, label);
   return Response.json(created, { status: 201 });
 });

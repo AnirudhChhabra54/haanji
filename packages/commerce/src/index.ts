@@ -8,7 +8,13 @@ export * from './db/schema.js';
 export * from './errors.js';
 export * from './food-policy.js';
 export * from './geo.js';
-export type { GroupItemView, GroupService, GroupView } from './groups.js';
+export {
+  isEditKeyFor,
+  type GroupActor,
+  type GroupItemView,
+  type GroupService,
+  type GroupView,
+} from './groups.js';
 export * from './order-status.js';
 export { EXPECTED_COUNTS, countCatalog, ensureSeeded, loadDataset, seed } from './seed.js';
 export * from './service.js';

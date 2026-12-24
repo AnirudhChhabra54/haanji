@@ -29,7 +29,8 @@ export class Browser {
       },
       ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
     });
-    const response = await handler(request, { params: Promise.resolve(options.params ?? ({} as P)) });
+    // Without parameters this is undefined, as in a production build.
+    const response = await handler(request, { params: Promise.resolve(options.params as P) });
     for (const line of response.headers.getSetCookie()) {
       const [, name, value] = /^([^=]+)=([^;]*)/.exec(line)!;
       this.cookies.set(name!, value!);

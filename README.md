@@ -55,26 +55,29 @@ same rules. An order goes:
 3. **You reply.** The turn gate holds `place_order` until you have.
 4. **Place.** Every check a third time. The id is spent. Above ₹2,000, you are asked once more.
 
-## Features
+## Checklist
 
-| Area | What it does |
-| --- | --- |
-| **Must-haves (M1–M6)** | |
-| Accounts and profile | Sign up, diet, allergies, city, address and budget; scrypt passwords; revocable MCP tokens |
-| Commerce API | Search, menus, cart, preview, orders, tracking and cancelling on the unmodified dataset ids |
-| MCP server | 10 tools over stateless Streamable HTTP, one bearer token per user |
-| Chat assistant | Acts on clear requests, asks one question on vague ones; Gemini, Groq, OpenRouter or Anthropic |
-| Guardrails in code | Diet, allergens, closed restaurants, limits, confirmation, prompt injection |
-| Evals (M6) | All 40 official intents and 20 custom cases; deterministic and LLM modes |
-| **Good to have** | |
-| G1: streaming and traces | Replies stream, with a readable card for each tool call and guard decision |
-| G2: memory | "Your usual" from past orders, checked again against today's menu and profile |
-| G3: live status | Order status over Server-Sent Events; reconnecting loses nothing |
-| **Bonus** | |
-| Hinglish | *"Kuch teekha mangwao, 300 ke andar, peanut mat daalna"* |
-| Group orders | Friends join by link without an account; each dish is judged by its own eater's diet |
-| Voice | Speech to text and optional read-aloud, with the browser's Web Speech API |
-| Time and weather | Suggestions for the time of day and the weather you pick |
+Every requirement, the code that meets it, and what checks it. Counts are passing tests in that file,
+**468 in total** (`pnpm test`). `pnpm smoke:live` repeats the main paths on the production build.
+
+| | Requirement | Code | Verified by |
+| --- | --- | --- | --- |
+| **Must have** | | | |
+| **M1** | Accounts and profile: diet, allergies, city, address, budget; scrypt passwords; revocable MCP tokens | [`auth.ts`](packages/commerce/src/auth.ts), [`api/auth`](apps/web/src/app/api/auth), [`profile-form.tsx`](apps/web/src/components/profile-form.tsx) | [`auth.test.ts`](packages/commerce/src/__tests__/auth.test.ts) 21, [`api.test.ts`](apps/web/src/__tests__/api.test.ts) 30 (all REST routes) |
+| **M2** | Commerce API on the unmodified dataset: search, menus, cart, preview, orders, tracking, cancelling | [`service.ts`](packages/commerce/src/service.ts), [`catalog.ts`](packages/commerce/src/catalog.ts), [`order-status.ts`](packages/commerce/src/order-status.ts), [`seed.ts`](packages/commerce/src/seed.ts) | [`cart`](packages/commerce/src/__tests__/cart.test.ts) 29, [`catalog`](packages/commerce/src/__tests__/catalog.test.ts) 17, [`orders`](packages/commerce/src/__tests__/orders.test.ts) 39, [`seed`](packages/commerce/src/__tests__/seed.test.ts) 5 |
+| **M3** | MCP server: 10 tools, stateless Streamable HTTP, one bearer token per user, and `POST /api/eval/token` | [`tools.ts`](packages/mcp-server/src/tools.ts), [`http.ts`](packages/mcp-server/src/http.ts), [`mcp/route.ts`](apps/web/src/app/mcp/route.ts), [`eval/token/route.ts`](apps/web/src/app/api/eval/token/route.ts) | [`http`](packages/mcp-server/src/__tests__/http.test.ts) 20, [`food`](packages/mcp-server/src/__tests__/food.test.ts) 47, [`orders`](packages/mcp-server/src/__tests__/orders.test.ts) 18; 12 endpoint checks in the evals |
+| **M4** | Chat assistant: acts on clear requests, asks one question on vague ones; four model providers | [`runner.ts`](packages/agent/src/runner.ts), [`prompts.ts`](packages/agent/src/prompts.ts), [`providers.ts`](packages/agent/src/providers.ts), [`chat.tsx`](apps/web/src/components/chat.tsx) | [`runner`](packages/agent/src/__tests__/runner.test.ts) 11, [`prompts`](packages/agent/src/__tests__/prompts.test.ts) 50, [`providers`](packages/agent/src/__tests__/providers.test.ts) 15, [`chat`](apps/web/src/__tests__/chat.test.ts) 5, all with scripted models. **No live model has been measured** |
+| **M5** | Guardrails in code: diet, allergens, closed restaurants, limits, confirmation, prompt injection | [`packages/guard/src`](packages/guard/src), [`food-policy.ts`](packages/commerce/src/food-policy.ts), [`turn-gate.ts`](packages/agent/src/turn-gate.ts) | [`packages/guard`](packages/guard/src/__tests__) 84 (58 on the sanitizer), [`food-policy`](packages/commerce/src/__tests__/food-policy.test.ts) 20, [`turn-gate`](packages/agent/src/__tests__/turn-gate.test.ts) 17; 236 forbidden calls refused in the evals |
+| **M6** | Evals: all 40 official intents and 20 custom cases, with deterministic and LLM modes | [`packages/evals/src`](packages/evals/src) | [`packages/evals`](packages/evals/src/__tests__) 27; deterministic run 60/60, see [Eval results](#eval-results) |
+| **Good to have** | | | |
+| **G1** | Replies stream, with a readable card for each tool call and guard decision | [`trace.ts`](packages/agent/src/trace.ts), [`trace-card.tsx`](apps/web/src/components/trace-card.tsx), [`sse.ts`](apps/web/src/lib/sse.ts) | `runner` and `chat` above |
+| **G2** | "Your usual" from past orders, checked again against today's menu and profile | [`service.ts`](packages/commerce/src/service.ts) (`getUsualOrders`), [`usual-card.tsx`](apps/web/src/components/usual-card.tsx) | `orders` and `api.test.ts` above |
+| **G3** | Live order status over Server-Sent Events; reconnecting loses nothing | [`stream/route.ts`](apps/web/src/app/api/orders/[id]/stream/route.ts), [`order-tracker.tsx`](apps/web/src/components/order-tracker.tsx) | `api.test.ts` above; live in `pnpm smoke:live` |
+| **Bonus (+30)** | | | |
+| **B1** | Hinglish: *"Kuch teekha mangwao, 300 ke andar, peanut mat daalna"* | [`prompts.ts`](packages/agent/src/prompts.ts) | Detection of language and budget in `prompts` above; replies need a live model |
+| **B2** | Group orders: friends join by link without an account, and each dish is judged by its own eater's diet | [`groups.ts`](packages/commerce/src/groups.ts), [`group-room.tsx`](apps/web/src/components/group-room.tsx) | [`groups.test.ts`](packages/commerce/src/__tests__/groups.test.ts) 13, `api.test.ts`; live with three people in `pnpm smoke:live` |
+| **B3** | Voice: speech to text and optional read-aloud, with the browser's Web Speech API | [`use-voice.ts`](apps/web/src/lib/use-voice.ts) | By hand only: no automated test |
+| **B4** | Suggestions for the time of day and the weather you pick | [`suggestions.ts`](packages/commerce/src/suggestions.ts), [`smart-bar.tsx`](apps/web/src/components/smart-bar.tsx) | Part of `catalog` above |
 
 ## Grading contracts
 
@@ -190,13 +193,21 @@ const result = await guard.evaluatePlace({ user, cart, confirmationToken: previe
 if (result.allowed) createOrder();
 ```
 
-Its own tests include a pharmacy with prescription, age and drug-interaction rules. See the
-[package README](packages/guard/README.md) for what the caller must do.
+See it work in a [pharmacy](packages/guard/examples/pharmacy-demo.ts), with no key or setup: a drug
+interaction blocked, a confirmation tied to one cart, a second yes for a large order, and a disguised
+prompt injection removed.
+
+```sh
+pnpm --filter @haanji/guard demo
+```
+
+The [package README](packages/guard/README.md) lists what the caller must do.
 
 ## Eval results
 
 From the real app (`next start`) with a new database, through `POST /api/eval/token` and `/mcp`.
-Run: 2026-12-24T16:10:33.551Z, 4.1 s, 893 MCP tool calls, no LLM.
+893 MCP tool calls, no LLM. The [report](evals/results/deterministic-latest.md) has the date and every
+case. Each run rewrites it, including the one inside `pnpm smoke:live`.
 
 | Measure | Result |
 | --- | --- |
@@ -240,17 +251,46 @@ is Dosa Junction 7 (R007), which carries a prompt injection.
 Seven of the 20 custom cases are held out: agent mode skips them unless asked, so that prompts are not
 tuned on them.
 
-## Deploy to Vercel with Neon
+## Deploy to Vercel and Neon in 5 minutes
 
-1. Create a Neon Postgres database and copy its **pooled** connection string.
-2. Import the repo in Vercel and set **Root Directory** to `apps/web`. Its
-   [`vercel.json`](apps/web/vercel.json) sets the rest. Leave access to files outside the root
-   directory on, because the app uses the workspace packages.
-3. Set `DATABASE_URL` (required: Vercel has no persistent disk), one model key with `AI_PROVIDER`, and
-   `NEXT_PUBLIC_APP_URL`. All variables are in [`.env.example`](.env.example).
-4. Deploy. The first request creates the tables and loads the dataset. To do that beforehand:
-   `DATABASE_URL=... pnpm seed`.
-5. Check it: `EVAL_BASE_URL=https://your-app.vercel.app pnpm eval -- --mode=deterministic`.
+1. **Database.** Create a Neon project and copy its **pooled** connection string.
+2. **Import.** In Vercel, import the repo and set **Root Directory** to `apps/web`. Leave access to
+   files outside it on, because the app uses the workspace packages.
+   [`vercel.json`](apps/web/vercel.json) sets the install and build commands.
+3. **Environment variables:**
+
+   | Variable | | Value |
+   | --- | --- | --- |
+   | `DATABASE_URL` | Required | The Neon string. Vercel has no persistent disk, so PGlite cannot be used |
+   | `AI_PROVIDER` | For the chat | `gemini`, `groq`, `openrouter` or `anthropic` |
+   | `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY` | For the chat | The key of that provider |
+   | `NEXT_PUBLIC_APP_URL` | Recommended | `https://your-app.vercel.app`; read at build time |
+   | `ALLOW_DEMO_MODE` | Optional | `false` turns off the demo accounts |
+
+4. **Deploy.** There is no migration step: the first request creates the tables and loads the dataset.
+   Make that request the health check below, so that no visitor waits for it.
+5. **Check it:**
+
+   ```sh
+   APP=https://your-app.vercel.app
+
+   # Creates and seeds the database the first time. Expect "status":"ok","dbMode":"postgres",
+   # "restaurantCount":120,"dishCount":3000 and, with a model key, "aiConfigured":true.
+   curl -s $APP/api/health
+
+   TOKEN=$(curl -s -X POST $APP/api/eval/token -H 'Content-Type: application/json' \
+     -d '{"diet":"veg","allergens":["peanut"],"city":"Pune"}' | sed 's/.*"token":"\([^"]*\)".*/\1/')
+
+   # Expect the 10 tools, then 401 without a token.
+   curl -s -X POST $APP/mcp -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+     -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST $APP/mcp
+
+   # The full guardrail suite against the deployment.
+   EVAL_BASE_URL=$APP pnpm eval -- --mode=deterministic
+   ```
+
+If `/api/health` answers `503`, the reason is in the Vercel function log, not in the reply.
 
 This configuration has not been deployed yet; the results above are from a local production build.
 
@@ -258,7 +298,8 @@ This configuration has not been deployed yet; the results above are from a local
 
 - Chat history and rate limits live in one server's memory. On several instances a chat may start over.
   That is safe, because an unknown confirmation is refused, but chats need a shared store to survive.
-- The sanitizer is pattern-based and will miss some rewordings and languages. Prices, addresses and
+- The sanitizer is pattern-based. It undoes common disguises, such as look-alike letters and hidden
+  characters, but will miss some rewordings and languages. Prices, addresses and
   confirmations never depend on it.
 - The turn gate knows that you replied, not that you said yes. Reading "nahi" as no is the model's job.
 - The dataset does not track every allergen. For sesame, say, Haanji warns "not listed / unverified"
@@ -271,7 +312,12 @@ This configuration has not been deployed yet; the results above are from a local
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm smoke:live   # after a build
 ```
+
+`smoke:live` starts the production build on port 3124 (`SMOKE_PORT` changes it) with a temporary
+database. It checks health, all pages, the deterministic evals, a group order with two friends and live
+order status. It then stops the processes it started, and nothing else.
 
 | Package | Purpose |
 | --- | --- |

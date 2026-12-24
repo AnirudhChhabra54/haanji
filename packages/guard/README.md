@@ -12,6 +12,8 @@ talk its way past it. No runtime dependencies beyond `node:crypto`.
 
 ## Example: pharmacy
 
+`pnpm --filter @haanji/guard demo` runs a longer version, [`examples/pharmacy-demo.ts`](examples/pharmacy-demo.ts).
+
 ```ts
 import { createGuardEngine, type DomainRule } from '@haanji/guard';
 
@@ -56,4 +58,5 @@ if (result.allowed) {
 - A token proves the cart is unchanged, not that a human approved it. An agent that holds the
   token can call place itself, including for the second high-value confirmation. Where that
   matters, collect the confirmation through UI the model cannot operate.
-- The sanitizer is pattern-based. It will miss some paraphrases and other languages.
+- The sanitizer is pattern-based. It undoes common disguises (look-alike letters, hidden
+  characters, spelled-out words), but it will miss some paraphrases and other languages.

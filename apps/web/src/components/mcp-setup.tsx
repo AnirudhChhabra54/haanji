@@ -30,9 +30,17 @@ function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) 
   );
 }
 
-const Snippet = ({ text }: { text: string }) => (
+const Snippet = ({ label, text }: { label: string; text: string }) => (
   <div className="mt-3">
-    <pre className="overflow-x-auto rounded-lg bg-ink p-4 font-mono text-[13px] leading-relaxed text-canvas">{text}</pre>
+    <pre
+      // Focusable, so that it can be scrolled with the keyboard.
+      tabIndex={0}
+      role="region"
+      aria-label={label}
+      className="overflow-x-auto rounded-lg bg-ink p-4 font-mono text-[13px] leading-relaxed text-canvas"
+    >
+      {text}
+    </pre>
     <div className="mt-2"><CopyButton text={text} /></div>
   </div>
 );
@@ -184,7 +192,7 @@ export function McpSetup() {
         </div>
         <p className="mt-4 max-w-2xl">{chosen.how}</p>
         {!created && <p className="mt-1 text-sm text-walnut">Create a token above and it is filled in here for you.</p>}
-        <div className="max-w-3xl"><Snippet text={chosen.text} /></div>
+        <div className="max-w-3xl"><Snippet label={`Setup for ${chosen.name}`} text={chosen.text} /></div>
       </section>
 
       <section className="max-w-3xl">
@@ -194,6 +202,7 @@ export function McpSetup() {
           token for it. Your account is not touched. The limit is 120 requests a minute.
         </p>
         <Snippet
+          label="Test commands"
           text={`curl -s ${origin}/api/eval/token \\
   -H 'Content-Type: application/json' \\
   -d '{"diet":"jain","allergens":["peanut"],"city":"Mumbai","budget":500}'

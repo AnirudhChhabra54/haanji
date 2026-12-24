@@ -10,7 +10,7 @@ const BUTTONS = {
 };
 const SIZES = {
   sm: 'h-9 px-3 text-sm rounded-md',
-  md: 'h-11 px-4 text-[15px] rounded-lg',
+  md: 'min-h-11 px-4 py-1.5 text-[15px] rounded-lg',
   lg: 'min-h-14 px-5 py-2 text-lg rounded-xl',
 };
 
@@ -131,7 +131,7 @@ export const Problem = ({ error, action }: { error: ApiErrorBody; action?: React
 );
 
 export const inputClass =
-  'h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-[15px] placeholder:text-walnut/80 focus:border-tandoor';
+  'h-11 w-full rounded-lg border border-field bg-white px-3 text-[15px] placeholder:text-walnut focus:border-tandoor';
 
 export function Field({
   label,
@@ -172,7 +172,7 @@ export const Loading = ({ label = 'Loading' }: { label?: string }) => (
 );
 
 export const Page = ({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) => (
-  <main className="mx-auto w-full max-w-6xl px-4 pt-8 pb-20 sm:px-6">
+  <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pt-8 pb-20 sm:px-6">
     <h1 className="font-display text-3xl font-bold sm:text-4xl">{title}</h1>
     {intro && <p className="mt-2 max-w-2xl text-walnut">{intro}</p>}
     <div className="mt-6">{children}</div>

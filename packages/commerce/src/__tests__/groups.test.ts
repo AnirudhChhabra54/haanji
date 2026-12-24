@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ensureSchema, groupCartItems, groupParticipants, hashToken, isEditKeyFor } from '../index.js';
 import { createHarness, refusal, setOpen, type Harness } from './helpers.js';
 
 // In R001: D0001 veg (not jain), D0002 nonveg, D0003 jain-friendly with gluten and tree nuts.
@@ -96,12 +98,66 @@ describe('group items', () => {
     await refusal(h.service.groups.getGroupSession('NOPE'), 'GROUP_NOT_FOUND');
     await refusal(
       h.service.groups.addGroupItem(code, { participantId: 'x', dishId: 'D0001' }),
-      'PARTICIPANT_NOT_FOUND',
+      'GROUP_EDIT_FORBIDDEN',
     );
     await refusal(
       h.service.groups.joinGroupParticipant(code, { displayName: 'X', diet: 'vegan' as never }),
       'VALIDATION_ERROR',
     );
+  });
+});
+
+describe('edit keys', () => {
+  const rows = (code: string) =>
+    h.service.db.select().from(groupParticipants).where(eq(groupParticipants.groupCode, code));
+
+  it('stores only a SHA-256 hash, which does not work as a key', async () => {
+    const { code, hostPid, friendPid } = await vegHostWithNonvegFriend();
+    const stored = await rows(code);
+    expect(stored.map((p) => p.id).sort()).toEqual([hashToken(hostPid), hashToken(friendPid)].sort());
+    expect(JSON.stringify(stored)).not.toContain(friendPid);
+    const friend = { id: hashToken(friendPid) };
+    expect(isEditKeyFor(friendPid, friend)).toBe(true);
+    expect(isEditKeyFor(hostPid, friend)).toBe(false);
+    await refusal(
+      h.service.groups.addGroupItem(code, { participantId: friend.id, dishId: 'D0001' }),
+      'GROUP_EDIT_FORBIDDEN',
+    );
+  });
+
+  it('accepts a host account instead of a key, but no other account', async () => {
+    const { host, code, hostPid } = await vegHostWithNonvegFriend();
+    const group = await h.service.groups.addGroupItem(code, { hostUserId: host.id, dishId: 'D0001' });
+    expect(group.items[0]!.participantId).toBe(hashToken(hostPid));
+    const stranger = await h.newUser();
+    await refusal(
+      h.service.groups.addGroupItem(code, { hostUserId: stranger.id, dishId: 'D0001' }),
+      'GROUP_EDIT_FORBIDDEN',
+    );
+  });
+
+  it('hashes raw keys left by older versions, and those keys keep working', async () => {
+    const { code } = await vegHostWithNonvegFriend();
+    const { db } = h.service;
+    const key = crypto.randomUUID();
+    const person = { groupCode: code, displayName: 'Old', diet: 'veg' as const, allergens: [] };
+    await db.insert(groupParticipants).values({ id: key, ...person });
+    await db.insert(groupCartItems).values({
+      id: crypto.randomUUID(),
+      groupCode: code,
+      participantId: key,
+      dishId: 'D0001',
+      quantity: 1,
+      warnings: [],
+    });
+    await ensureSchema(db);
+    await ensureSchema(db);
+    expect((await rows(code)).map((p) => p.id)).toContain(hashToken(key));
+    expect(JSON.stringify(await rows(code))).not.toContain(key);
+    const [item] = (await h.service.groups.getGroupSession(code)).items;
+    expect(item!.participantId).toBe(hashToken(key));
+    const after = await h.service.groups.removeGroupItem(code, { participantId: key, itemId: item!.id });
+    expect(after.items).toEqual([]);
   });
 });
 

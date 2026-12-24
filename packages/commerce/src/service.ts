@@ -772,6 +772,8 @@ export async function createCommerceService(options: CommerceServiceOptions = {}
   return {
     ...buildCommerceService(db, now),
     db,
+    /** Which engine this call opened, or null when it was given a database. */
+    dbMode: handle?.mode ?? null,
     /** Closes the database if this call opened it. */
     close: async () => handle?.close(),
   };

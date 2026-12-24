@@ -162,6 +162,7 @@ export const orderItems = pgTable('order_items', {
 });
 
 export const groupParticipants = pgTable('group_participants', {
+  /** SHA-256 of this person's edit key. The raw key is never stored. */
   id: text('id').primaryKey(),
   groupCode: text('group_code')
     .notNull()

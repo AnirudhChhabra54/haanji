@@ -1,34 +1,41 @@
-import { createHash } from 'node:crypto';
 import {
   CommerceError,
   getDishCompatibility,
+  hashToken,
+  isEditKeyFor,
   type CommerceService,
   type FoodPolicy,
+  type GroupActor,
   type GroupView,
   type PublicDish,
   type User,
 } from '@haanji/commerce';
+import { z } from 'zod';
+import { HttpError, readQuery } from './http';
 import { cookieHeader, getSessionUser, readCookie } from './session';
 
 /**
- * A participant id is what lets someone change that person's dishes, so it goes only to that
- * person, in an HttpOnly cookie. Everybody else sees a hash of it.
+ * An edit key lets someone change their own dishes. It goes only to that person, once, as
+ * `participantId` and in an HttpOnly cookie. The database has its SHA-256 as the participant's id,
+ * and everybody else sees the start of that hash.
  */
-const publicId = (participantId: string): string =>
-  createHash('sha256').update(participantId).digest('hex').slice(0, 16);
+const publicId = (storedId: string): string => storedId.slice(0, 16);
 
 const normalizeCode = (code: string): string => code.trim().toUpperCase();
 const cookieName = (code: string): string => `haanji_group_${normalizeCode(code)}`;
 const COOKIE_SECONDS = 7 * 24 * 60 * 60;
 
-export const participantCookie = (request: Request, code: string, participantId: string): string =>
-  cookieHeader(request, cookieName(code), participantId, COOKIE_SECONDS);
+export const participantCookie = (request: Request, code: string, editKey: string): string =>
+  cookieHeader(request, cookieName(code), editKey, COOKIE_SECONDS);
 
 export interface GroupViewer {
   user: User | null;
   isHost: boolean;
   hostId: string;
+  /** The stored id, which is a hash. Null before joining. */
   participantId: string | null;
+  /** What lets the viewer change their dishes. Null before joining. */
+  actor: GroupActor | null;
 }
 
 export async function getGroupViewer(
@@ -44,11 +51,25 @@ export async function getGroupViewer(
   const user = await getSessionUser(request);
   const isHost = user?.id === row.hostUserId;
   const own = readCookie(request, cookieName(view.code));
-  const participant =
-    view.participants.find((p) => p.id === own) ??
-    // The host joins first, and is known by their session on any device.
-    (isHost ? view.participants[0] : undefined);
-  return { user, isHost, hostId: row.hostUserId, participantId: participant?.id ?? null };
+  const byKey = own ? view.participants.find((p) => isEditKeyFor(own, p)) : undefined;
+  // The host joins first, and is known by their session on any device.
+  const participant = byKey ?? (isHost ? view.participants[0] : undefined);
+  const actor: GroupActor | null =
+    own && byKey ? { participantId: own } : isHost ? { hostUserId: row.hostUserId } : null;
+  return { user, isHost, hostId: row.hostUserId, participantId: participant?.id ?? null, actor };
+}
+
+/**
+ * Who a change is for. Clients without cookies send the key from `join` as `participantId`; a wrong
+ * one is refused (403) and never falls back to the cookie.
+ */
+export function resolveEditor(
+  viewer: GroupViewer,
+  editKey: string | undefined,
+): { actor: GroupActor; participantId: string | null } {
+  if (editKey) return { actor: { participantId: editKey }, participantId: hashToken(editKey) };
+  if (!viewer.actor) throw new HttpError(401, 'NOT_IN_GROUP', 'Join this group order first.');
+  return { actor: viewer.actor, participantId: viewer.participantId };
 }
 
 export function publicGroup(view: GroupView, viewer: Pick<GroupViewer, 'isHost' | 'participantId'>) {
@@ -77,7 +98,7 @@ export async function getCatalogViewer(
   commerce: CommerceService,
   request: Request,
 ): Promise<{ ref: { id: string }; policy?: FoodPolicy } | null> {
-  const code = new URL(request.url).searchParams.get('group');
+  const { group: code } = readQuery(request, z.object({ group: z.string().max(100).optional() }));
   if (!code) {
     const user = await getSessionUser(request);
     return user && { ref: user };
