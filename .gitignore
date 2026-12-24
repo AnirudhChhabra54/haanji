@@ -1,0 +1,15 @@
+node_modules/
+.next/
+dist/
+out/
+coverage/
+.pglite-data/
+.env
+.env.local
+.env.*.local
+.claude-run.log
+.claude-raw.jsonl
+.DS_Store
+*.tsbuildinfo
+.turbo/
+.vercel/
