@@ -1,0 +1,42 @@
+{
+  "name": "@haanji/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Haanji web app: chat, live cart, order tracking and group orders, plus the REST API and the /mcp endpoint.",
+  "type": "module",
+  "scripts": {
+    "build:deps": "pnpm --filter @haanji/agent run build",
+    "predev": "pnpm run build:deps",
+    "dev": "next dev",
+    "prebuild": "pnpm run build:deps",
+    "build": "next build",
+    "start": "next start",
+    "pretypecheck": "pnpm run build:deps",
+    "typecheck": "next typegen && tsc --noEmit",
+    "pretest": "pnpm run build:deps",
+    "test": "vitest run",
+    "clean": "node -e \"require('node:fs').rmSync('.next',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@haanji/agent": "workspace:*",
+    "@haanji/commerce": "workspace:*",
+    "@haanji/mcp-server": "workspace:*",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.0.0",
+    "ai": "^7.1.20",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0"
+  }
+}

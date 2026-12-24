@@ -1,0 +1,63 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-canvas: #fbf7f0;
+  --color-husk: #f3ebdd;
+  --color-line: #e8dfd1;
+  --color-line-strong: #cdbfa9;
+  --color-ink: #1f1915;
+  --color-walnut: #6b5e52;
+  --color-tandoor: #c84b31;
+  --color-tandoor-deep: #a63a23;
+  --color-tandoor-wash: #fbeae5;
+  --color-saffron: #d98a1f;
+  --color-saffron-ink: #81500a;
+  --color-saffron-wash: #fdf1dc;
+  --color-cardamom: #2d6a4f;
+  --color-cardamom-wash: #e6f1eb;
+  --color-chili: #b91c1c;
+  --color-chili-wash: #fdeaea;
+
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-stamp: var(--font-rozha), serif;
+
+  --animate-stamp: stamp 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes stamp {
+  from { opacity: 0; transform: rotate(-4deg) scale(1.9); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: rotate(-9deg) scale(1); }
+}
+
+@layer base {
+  html { color-scheme: light; }
+  body { background: var(--color-canvas); color: var(--color-ink); }
+  /* Soft, heavy cuts, closer to a painted shop sign than to a magazine. */
+  .font-display { font-variation-settings: 'SOFT' 100, 'WONK' 0; letter-spacing: -0.015em; }
+  button, [role='button'], label, select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-tandoor); outline-offset: 2px; }
+  dialog { color: inherit; }
+  dialog::backdrop { background: rgb(31 25 21 / 0.45); }
+}
+
+/* The order slip: torn off the kitchen pad along its lower edge. */
+@utility slip {
+  --tooth: 7px;
+  padding-bottom: calc(var(--tooth) * 2);
+  background: white;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
