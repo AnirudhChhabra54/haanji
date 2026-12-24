@@ -1,0 +1,36 @@
+{
+  "name": "@haanji/mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Stateless Streamable HTTP MCP server for Haanji: 10 food-ordering tools over @haanji/commerce.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build:deps": "pnpm --filter @haanji/commerce run build",
+    "prebuild": "pnpm run build:deps",
+    "build": "pnpm run clean && tsc -p tsconfig.build.json",
+    "pretypecheck": "pnpm run build:deps",
+    "typecheck": "tsc -p tsconfig.json",
+    "pretest": "pnpm run build:deps",
+    "test": "vitest run",
+    "prestart:dev": "pnpm run build:deps",
+    "start:dev": "tsx src/dev.ts",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "@haanji/commerce": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.23.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0"
+  }
+}
