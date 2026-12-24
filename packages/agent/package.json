@@ -1,0 +1,38 @@
+{
+  "name": "@haanji/agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Provider-agnostic Haanji ordering agent: Vercel AI SDK over the Haanji MCP tools, with turn-boundary confirmation and tool traces.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build:deps": "pnpm --filter @haanji/mcp-server run build",
+    "prebuild": "pnpm run build:deps",
+    "build": "pnpm run clean && tsc -p tsconfig.build.json",
+    "pretypecheck": "pnpm run build:deps",
+    "typecheck": "tsc -p tsconfig.json",
+    "pretest": "pnpm run build:deps",
+    "test": "vitest run",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.128",
+    "@ai-sdk/google": "^4.0.149",
+    "@ai-sdk/groq": "^4.0.102",
+    "@ai-sdk/openai": "^4.0.144",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "ai": "^7.1.20"
+  },
+  "devDependencies": {
+    "@haanji/commerce": "workspace:*",
+    "@haanji/mcp-server": "workspace:*",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0"
+  }
+}

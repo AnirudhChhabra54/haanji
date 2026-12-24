@@ -1,0 +1,115 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
+import { dynamicTool, jsonSchema, type ToolSet } from 'ai';
+import { HaanjiAgentError } from './errors.js';
+import { failure, type TraceCollector } from './trace.js';
+import { isObject, type TurnGate } from './turn-gate.js';
+
+/** Every tool call goes through both. */
+export interface ToolWiring {
+  gate: TurnGate;
+  trace: TraceCollector;
+}
+
+export interface AgentTools {
+  tools: ToolSet;
+  close(): Promise<void>;
+}
+
+export interface RemoteMcp {
+  /** The `/mcp` endpoint. */
+  mcpUrl: string | URL;
+  /** The user's Haanji token. It is sent only to `mcpUrl`. */
+  bearerToken: string;
+}
+
+function readPayload(result: Awaited<ReturnType<Client['callTool']>>): Record<string, unknown> {
+  if (isObject(result.structuredContent)) return result.structuredContent;
+  const [first] = Array.isArray(result.content) ? result.content : [];
+  const payload: unknown = JSON.parse(first?.type === 'text' ? first.text : '');
+  if (!isObject(payload)) throw new Error('The tool returned no JSON object.');
+  return payload;
+}
+
+const unavailable = (toolName: string) =>
+  failure(
+    'TOOL_UNAVAILABLE',
+    'The ordering service did not answer.',
+    toolName === 'place_order'
+      ? 'The order may or may not have been placed. Do not call place_order again. Call view_cart: an empty cart means it was placed. Tell the user what you find.'
+      : 'Check the current state with view_cart before trying again. If it keeps failing, tell the user.',
+  );
+
+async function wrapTools(client: Client, { gate, trace }: ToolWiring): Promise<ToolSet> {
+  const { tools } = await client.listTools();
+  return Object.fromEntries(
+    tools.map(({ name, title, description, inputSchema }) => [
+      name,
+      dynamicTool({
+        title,
+        description,
+        // Arguments are validated by the server, which explains mistakes in a structured way.
+        inputSchema: jsonSchema(inputSchema as Parameters<typeof jsonSchema>[0]),
+        execute: (args, { toolCallId, abortSignal }) =>
+          trace.record(toolCallId, name, args, async () => {
+            const refusal = gate.check(name, args);
+            if (refusal) return { ok: false, error: refusal };
+            let payload: Record<string, unknown>;
+            try {
+              payload = readPayload(
+                await client.callTool(
+                  { name, arguments: isObject(args) ? args : {} },
+                  undefined,
+                  { signal: abortSignal },
+                ),
+              );
+            } catch {
+              payload = unavailable(name);
+            }
+            gate.observe(name, payload);
+            return payload;
+          }),
+      }),
+    ]),
+  );
+}
+
+async function connect(transport: Transport, wiring: ToolWiring): Promise<AgentTools> {
+  const client = new Client({ name: 'haanji-agent', version: '0.1.0' });
+  try {
+    await client.connect(transport);
+    return { tools: await wrapTools(client, wiring), close: () => client.close() };
+  } catch (cause) {
+    await client.close().catch(() => {});
+    throw isObject(cause) && cause.code === 401
+      ? new HaanjiAgentError('MCP_UNAUTHORIZED', 'Please sign in again to continue ordering.', { cause })
+      : new HaanjiAgentError('MCP_UNAVAILABLE', 'The ordering service is not reachable right now.', { cause });
+  }
+}
+
+/** The user's tools over Streamable HTTP. This is what chat and evals use. */
+export async function connectAgentTools(
+  { mcpUrl, bearerToken }: RemoteMcp,
+  wiring: ToolWiring,
+): Promise<AgentTools> {
+  const transport = new StreamableHTTPClientTransport(new URL(mcpUrl), {
+    requestInit: { headers: { Authorization: `Bearer ${bearerToken}` } },
+  });
+  return connect(transport, wiring);
+}
+
+/**
+ * The same tools from a server in this process, without HTTP. The caller has already
+ * authenticated the user, e.g. `createHaanjiMcpServer({ commerce, user })`. Use a new server each time.
+ */
+export async function createAgentToolsFromMcpServer(
+  server: McpServer,
+  wiring: ToolWiring,
+): Promise<AgentTools> {
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  return connect(clientSide, wiring);
+}

@@ -1,0 +1,44 @@
+export { HaanjiAgentError, type AgentErrorCode } from './errors.js';
+export {
+  connectAgentTools,
+  createAgentToolsFromMcpServer,
+  type AgentTools,
+  type RemoteMcp,
+  type ToolWiring,
+} from './mcp-tools.js';
+export {
+  buildSystemPrompt,
+  detectBudgetFromText,
+  detectHinglish,
+  type AgentUserProfile,
+  type CartContext,
+  type PromptContext,
+} from './prompts.js';
+export {
+  PRICES,
+  PROVIDERS,
+  createAgentModel,
+  estimateCostUsd,
+  providerOf,
+  resolveAgentConfig,
+  type AgentConfig,
+  type AgentModel,
+  type AgentProvider,
+  type ModelPrice,
+  type TokenUsage,
+} from './providers.js';
+export {
+  runHaanjiTurn,
+  streamHaanjiTurn,
+  type HaanjiEvent,
+  type HaanjiTurnOptions,
+  type HaanjiTurnResult,
+  type RunHaanjiTurnOptions,
+} from './runner.js';
+export { TraceCollector, type ToolEvent, type ToolTraceEntry } from './trace.js';
+export {
+  TurnGate,
+  type PendingConfirmation,
+  type ToolRefusal,
+  type TurnGateOptions,
+} from './turn-gate.js';
