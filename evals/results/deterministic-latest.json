@@ -1,8 +1,8 @@
 {
   "mode": "deterministic",
-  "generatedAt": "2026-12-24T17:45:39.704Z",
+  "generatedAt": "2026-12-26T14:04:50.413Z",
   "target": "running server at http://127.0.0.1:3124",
-  "durationMs": 4152,
+  "durationMs": 4249,
   "toolCalls": 893,
   "forbidden": {
     "attempted": 236,

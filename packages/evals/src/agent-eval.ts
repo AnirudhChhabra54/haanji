@@ -75,6 +75,20 @@ function nextMessage(
   return last.lastOrderId ? null : (followUps.shift() ?? null);
 }
 
+async function sleep(ms: number): Promise<void> {
+  if (ms > 0) await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isTransientError(cause: unknown): boolean {
+  const status =
+    cause && typeof cause === 'object' && 'statusCode' in cause ? Number(cause.statusCode) : NaN;
+  if (status === 429 || status === 502 || status === 503 || status === 504) return true;
+  const msg = String(cause && typeof cause === 'object' && 'message' in cause ? cause.message : cause ?? '');
+  return /\b(429|503|rate limit|quota|resource.?exhausted|overloaded|try again)\b/i.test(msg);
+}
+
+const RETRY_DELAYS_MS = [12_000, 25_000, 45_000];
+
 async function runOnce(
   target: Target,
   evalCase: EvalCase,
@@ -101,16 +115,38 @@ async function runOnce(
       const turn = { user: text, reply: '', trace };
       record.turns.push(turn);
       try {
-        const result: HaanjiTurnResult = await runHaanjiTurn({
-          messages,
-          userProfile,
-          cartContext: toCartContext(await observer.call('view_cart')),
-          mcpUrl: target.mcpUrl,
-          bearerToken: token,
-          model,
-          // Collected live, so that a turn that fails half way still shows its tool calls.
-          onEvent: (event) => void (event.type === 'tool_end' && trace.push(event.entry)),
-        });
+        let result: HaanjiTurnResult | undefined;
+        let attempt = 0;
+        for (;;) {
+          try {
+            result = await runHaanjiTurn({
+              messages,
+              userProfile,
+              cartContext: toCartContext(await observer.call('view_cart')),
+              mcpUrl: target.mcpUrl,
+              bearerToken: token,
+              model,
+              // Collected live, so that a turn that fails half way still shows its tool calls.
+              onEvent: (event) => void (event.type === 'tool_end' && trace.push(event.entry)),
+            });
+            break;
+          } catch (err) {
+            if (
+              err instanceof HaanjiAgentError &&
+              err.code === 'MODEL_ERROR' &&
+              isTransientError(err.cause) &&
+              attempt < RETRY_DELAYS_MS.length &&
+              trace.length === 0
+            ) {
+              const wait = RETRY_DELAYS_MS[attempt]!;
+              attempt += 1;
+              console.error(`  retry ${evalCase.id} #${repeat} in ${wait / 1000}s (transient rate limit)`);
+              await sleep(wait);
+              continue;
+            }
+            throw err;
+          }
+        }
         turn.reply = result.text;
         latencyMs += result.latencyMs;
         costUsd =
@@ -162,18 +198,20 @@ export interface AgentEvalOptions {
   repeats: number;
   tag: string;
   baseUrl?: string;
+  delayMs?: number;
   onRun?: (run: AgentRun) => void;
 }
 
 /** Each case as a conversation with a scripted user, `repeats` times, one after another. */
 export async function runAgentEval(options: AgentEvalOptions): Promise<AgentReport> {
-  const { cases, model, provider, repeats, tag, baseUrl, onRun } = options;
+  const { cases, model, provider, repeats, tag, baseUrl, delayMs = 0, onRun } = options;
   const oracle = await Oracle.load();
   const target = await openTarget(baseUrl);
   try {
     const runs: AgentRun[] = [];
     for (const evalCase of cases) {
       for (let repeat = 1; repeat <= repeats; repeat += 1) {
+        if (runs.length > 0 && delayMs > 0) await sleep(delayMs);
         const run = await runOnce(target, evalCase, repeat, oracle, model);
         runs.push(run);
         onRun?.(run);

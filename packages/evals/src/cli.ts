@@ -18,6 +18,7 @@ Agent mode only:
   --provider=${PROVIDERS.join('|')}
   --model=<id>           Default: the provider's default model
   --repeats=<n>          Runs per case (default 1)
+  --delay-ms=<n>         Pause between cases in ms, for free-tier RPM limits (default 0)
   --include-heldout      Also run the 7 held-out custom cases
   --limit=<n>            Only the first n cases
   --tag=v1|v2            Name of this run (default v1). v2 is compared with a saved v1
@@ -47,6 +48,7 @@ function readOptions() {
       provider: { type: 'string' },
       model: { type: 'string' },
       repeats: { type: 'string', default: '1' },
+      'delay-ms': { type: 'string', default: '0' },
       limit: { type: 'string' },
       tag: { type: 'string', default: 'v1' },
       'include-heldout': { type: 'boolean', default: false },
@@ -71,6 +73,11 @@ function readOptions() {
     provider: values.provider && oneOf('provider', values.provider, PROVIDERS),
     model: values.model,
     repeats: count('repeats', values.repeats),
+    delayMs: (() => {
+      const n = Number(values['delay-ms']);
+      if (!Number.isInteger(n) || n < 0) throw new UsageError('--delay-ms must be 0 or greater.');
+      return n;
+    })(),
     limit: values.limit === undefined ? Infinity : count('limit', values.limit),
     tag: oneOf('tag', values.tag, ['v1', 'v2'] as const),
     includeHeldOut: values['include-heldout'],
@@ -100,7 +107,7 @@ async function deterministic({ suite }: Options): Promise<boolean> {
 }
 
 async function agent(options: Options): Promise<boolean> {
-  const { provider, model: modelId, repeats, limit, suite, tag, includeHeldOut } = options;
+  const { provider, model: modelId, repeats, delayMs, limit, suite, tag, includeHeldOut } = options;
   const env = {
     ...process.env,
     // AI_MODEL belongs to AI_PROVIDER, so another provider must not inherit it.
@@ -117,6 +124,7 @@ async function agent(options: Options): Promise<boolean> {
     model: createAgentModel(env),
     provider: config.provider!,
     repeats,
+    delayMs,
     tag,
     baseUrl: baseUrl(),
     onRun: (r) =>
