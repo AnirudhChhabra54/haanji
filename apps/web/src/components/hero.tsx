@@ -1,4 +1,6 @@
 import { AuthCard } from './auth-card';
+import { FlyingGenie } from './flying-genie';
+import { ScootyRider } from './scooty-rider';
 import { Code, DietMark } from './ui';
 
 /** Real dishes and prices from Royal Co 19 (R019), as the guard treats them for a peanut allergy. */
@@ -49,21 +51,47 @@ function SampleSlip() {
 
 export function Hero() {
   return (
-    <main id="main" tabIndex={-1} className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:py-14">
-      <div className="space-y-8">
-        <div>
-          <h1 className="font-display text-5xl leading-[1.02] font-black text-balance sm:text-6xl">
-            Nothing is ordered until you say haan ji.
-          </h1>
-          <p className="mt-5 max-w-lg text-lg text-walnut">
-            Tell Haanji what you feel like eating, in English or Hinglish. It finds the dish, checks
-            it against your diet, allergies and budget, and shows you the slip before placing
-            anything.
-          </p>
+    <main id="main" tabIndex={-1} className="overflow-x-clip">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.22fr_1fr] lg:gap-12 lg:py-14">
+        <div className="space-y-8">
+          <div className="relative">
+            <h1 className="font-display text-[2.65rem] leading-[1.06] font-black sm:text-[3.35rem]">
+              <span className="hero-line">
+                <span className="sm:whitespace-nowrap [animation-delay:60ms]">Nothing is ordered{' '}</span>
+              </span>
+              <span className="hero-line">
+                <span className="[animation-delay:210ms]">until you say{' '}</span>
+              </span>
+              <span className="hero-line">
+                <span className="text-tandoor [animation-delay:370ms]">haan ji.</span>
+              </span>
+            </h1>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-walnut">
+              <span className="hero-sub-line [animation-delay:540ms]">
+                Tell Haanji what you feel like eating, in English or Hinglish.{' '}
+              </span>
+              <span className="hero-sub-line [animation-delay:700ms]">
+                It finds the dish, checks it against your diet, allergies and{' '}
+              </span>
+              <span className="hero-sub-line [animation-delay:860ms]">
+                budget, and shows you the slip before placing anything.
+              </span>
+            </p>
+          </div>
+          <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:gap-4">
+            <div className="w-full max-w-md sm:flex-1">
+              <SampleSlip />
+            </div>
+            <div className="self-center sm:shrink-0 sm:self-end lg:-ml-6">
+              <FlyingGenie />
+            </div>
+          </div>
         </div>
-        <SampleSlip />
+        <AuthCard />
       </div>
-      <AuthCard />
+      <div className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
+        <ScootyRider />
+      </div>
     </main>
   );
 }
