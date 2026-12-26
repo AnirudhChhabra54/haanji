@@ -2,7 +2,12 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { isStepCount, streamText, type LanguageModelUsage, type ModelMessage } from 'ai';
 import { HaanjiAgentError } from './errors.js';
 import { connectAgentTools, createAgentToolsFromMcpServer, type AgentTools } from './mcp-tools.js';
-import { buildSystemPrompt, type AgentUserProfile, type CartContext } from './prompts.js';
+import {
+  buildSystemPrompt,
+  detectConversationBudget,
+  type AgentUserProfile,
+  type CartContext,
+} from './prompts.js';
 import {
   createAgentModel,
   estimateCostUsd,
@@ -14,6 +19,8 @@ import { TraceCollector, failure, type ToolEvent, type ToolTraceEntry } from './
 import { TurnGate, messageText, type PendingConfirmation } from './turn-gate.js';
 
 const DEFAULT_MAX_STEPS = 12;
+const DEFAULT_MAX_OUTPUT_TOKENS = 1024;
+const DEFAULT_MAX_RETRIES = 4;
 
 interface TurnOptions {
   /**
@@ -161,22 +168,30 @@ async function executeTurn(
   let usage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
   let cost: number | null = 0;
 
+  const userTexts = messages.filter((m) => m.role === 'user').map(messageText);
+  const activeMaxTotal = detectConversationBudget(userTexts);
+
   let agentTools: AgentTools | undefined;
   try {
     agentTools = options.mcpServer
-      ? await createAgentToolsFromMcpServer(options.mcpServer, { gate, trace })
-      : await connectAgentTools(options, { gate, trace });
+      ? await createAgentToolsFromMcpServer(options.mcpServer, { gate, trace, activeMaxTotal })
+      : await connectAgentTools(options, { gate, trace, activeMaxTotal });
 
     const response = streamText({
       model,
       instructions: buildSystemPrompt({
         ...options,
         userText,
+        userMessages: userTexts,
         pendingConfirmation: gate.pending,
         lastOrderId: gate.lastOrderId,
       }),
       messages,
       tools: agentTools.tools,
+      // Keeps OpenRouter from reserving 65k output tokens (HTTP 402 on low balances).
+      maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
+      // Ride out transient free-tier 429 bursts without failing the turn.
+      maxRetries: DEFAULT_MAX_RETRIES,
       // Cart changes must happen in the order that the model asked for them.
       toolCallConcurrency: 1,
       stopWhen: isStepCount(maxSteps),

@@ -9,6 +9,7 @@ export {
 export {
   buildSystemPrompt,
   detectBudgetFromText,
+  detectConversationBudget,
   detectHinglish,
   type AgentUserProfile,
   type CartContext,

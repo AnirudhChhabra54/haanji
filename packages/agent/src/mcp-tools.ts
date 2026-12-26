@@ -12,6 +12,8 @@ import { isObject, type TurnGate } from './turn-gate.js';
 export interface ToolWiring {
   gate: TurnGate;
   trace: TraceCollector;
+  /** Latest stated spending limit from the user's conversation, applied if the model omits max_total. */
+  activeMaxTotal?: number | null;
 }
 
 export interface AgentTools {
@@ -43,8 +45,9 @@ const unavailable = (toolName: string) =>
       : 'Check the current state with view_cart before trying again. If it keeps failing, tell the user.',
   );
 
-async function wrapTools(client: Client, { gate, trace }: ToolWiring): Promise<ToolSet> {
+async function wrapTools(client: Client, { gate, trace, activeMaxTotal }: ToolWiring): Promise<ToolSet> {
   const { tools } = await client.listTools();
+  const cappedTools = new Set(['add_to_cart', 'preview_order']);
   return Object.fromEntries(
     tools.map(({ name, title, description, inputSchema }) => [
       name,
@@ -53,15 +56,22 @@ async function wrapTools(client: Client, { gate, trace }: ToolWiring): Promise<T
         description,
         // Arguments are validated by the server, which explains mistakes in a structured way.
         inputSchema: jsonSchema(inputSchema as Parameters<typeof jsonSchema>[0]),
-        execute: (args, { toolCallId, abortSignal }) =>
-          trace.record(toolCallId, name, args, async () => {
-            const refusal = gate.check(name, args);
+        execute: (args, { toolCallId, abortSignal }) => {
+          const effectiveArgs =
+            activeMaxTotal != null &&
+            cappedTools.has(name) &&
+            isObject(args) &&
+            (args.max_total === undefined || args.max_total === null)
+              ? { ...args, max_total: activeMaxTotal }
+              : args;
+          return trace.record(toolCallId, name, effectiveArgs, async () => {
+            const refusal = gate.check(name, effectiveArgs);
             if (refusal) return { ok: false, error: refusal };
             let payload: Record<string, unknown>;
             try {
               payload = readPayload(
                 await client.callTool(
-                  { name, arguments: isObject(args) ? args : {} },
+                  { name, arguments: isObject(effectiveArgs) ? effectiveArgs : {} },
                   undefined,
                   { signal: abortSignal },
                 ),
@@ -71,7 +81,8 @@ async function wrapTools(client: Client, { gate, trace }: ToolWiring): Promise<T
             }
             gate.observe(name, payload);
             return payload;
-          }),
+          });
+        },
       }),
     ]),
   );

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildSystemPrompt, detectBudgetFromText, detectHinglish } from '../index.js';
+import {
+  buildSystemPrompt,
+  detectBudgetFromText,
+  detectConversationBudget,
+  detectHinglish,
+} from '../index.js';
 
 describe('detectHinglish', () => {
   it.each([
@@ -98,6 +103,27 @@ describe('buildSystemPrompt', () => {
     for (const fact of ['"jain"', '"peanut"', 'D0001', 'rainy', 'dinner', 'max_total: 300', 'reply in Hinglish']) {
       expect(prompt).toContain(fact);
     }
+  });
+
+  it('keeps an earlier spending limit active on follow-up turns unless changed', () => {
+    expect(
+      detectConversationBudget(['a dessert under 150', 'You choose the best match for me']),
+    ).toBe(150);
+    expect(
+      detectConversationBudget(['under 150', 'actually make it under 400']),
+    ).toBe(400);
+    expect(detectConversationBudget(['show me biryani', 'something spicy'])).toBeNull();
+
+    const prompt = buildSystemPrompt({
+      userProfile,
+      userText: 'You choose the best match for me and show me the order.',
+      userMessages: [
+        'a dessert under 150',
+        'You choose the best match for me and show me the order.',
+      ],
+    });
+    expect(prompt).toContain('An earlier message stated a spending limit of ₹150');
+    expect(prompt).toContain('keep passing max_total: 150');
   });
 
   it('leaves out fields that it was not meant to get, and keeps data on one line', () => {

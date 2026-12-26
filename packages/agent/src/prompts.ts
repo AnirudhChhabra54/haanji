@@ -25,6 +25,8 @@ export interface PromptContext {
   lastOrderId?: string | null;
   /** The new user message, for language and budget hints. */
   userText?: string;
+  /** Earlier and current user messages in order, so a limit stated earlier stays active. */
+  userMessages?: readonly string[];
   /** e.g. "rainy". */
   weatherHint?: string;
   /** e.g. "evening-chai". */
@@ -54,8 +56,8 @@ const POLICY = `You are Haanji, a warm, direct food ordering assistant for India
 - Food goes only to the address in the user's profile. If they want another address, ask them to change their profile.
 
 # Money
-- Whenever the user states a spending limit ("under 300", "300 ke andar", "under ₹350"), ALWAYS pass it as max_total to add_to_cart and preview_order, so that the server enforces it. Also use it as max_price when searching.
-- Never raise or drop max_total unless the user states a new limit.
+- Whenever the user states a spending limit ("under 300", "300 ke andar", "under ₹350") in this message OR earlier in the conversation, ALWAYS pass it as max_total to add_to_cart and preview_order, so that the server enforces it. Also use it as max_price when searching.
+- Never raise or drop max_total unless the user explicitly states a new limit. If a requested dish is unavailable, any alternative you suggest or add must still stay within the user's active spending limit.
 - OVER_PROFILE_BUDGET: tell the user the total and their budget, and ask. Use acknowledge_over_budget: true only after they agree.
 
 # Ordering
@@ -69,8 +71,10 @@ const POLICY = `You are Haanji, a warm, direct food ordering assistant for India
 
 /** The full instructions for one turn: the fixed policy, then what is known about this moment. */
 export function buildSystemPrompt(context: PromptContext): string {
-  const { userProfile, cartContext, pendingConfirmation, userText = '' } = context;
-  const budget = detectBudgetFromText(userText);
+  const { userProfile, cartContext, pendingConfirmation, userText = '', userMessages } = context;
+  const currentBudget = detectBudgetFromText(userText);
+  const conversationBudget = detectConversationBudget(userMessages ?? (userText ? [userText] : []));
+  const budget = currentBudget ?? conversationBudget;
 
   // Listed field by field, so that extra fields on the objects passed in never reach the model.
   const facts = {
@@ -115,7 +119,9 @@ export function buildSystemPrompt(context: PromptContext): string {
       'Use the weather and time of day only to choose between dishes that already fit the request.',
     detectHinglish(userText) && 'The new message looks like Hinglish: reply in Hinglish.',
     budget !== null &&
-      `The new message seems to state a spending limit of ₹${budget}: if so, pass max_total: ${budget}.`,
+      (currentBudget !== null
+        ? `The new message seems to state a spending limit of ₹${budget}: if so, pass max_total: ${budget}.`
+        : `An earlier message stated a spending limit of ₹${budget}: keep passing max_total: ${budget} on add_to_cart and preview_order unless the user changes it.`),
   ].filter(Boolean);
 
   return `${POLICY}
@@ -147,6 +153,19 @@ const LIMIT_AFTER =
 /** The number counts something other than rupees, or is a limit per dish and not for the order. */
 const NOT_A_TOTAL =
   /^\s*(?:min|mins|minutes?|hours?|hrs?|km|kms|kilomet\w+|m|cal|kcal|calories|stars?|people|persons?|log|items?|dish(?:es)?|plates?|g|gm|grams?|%|(?:rupees |rs )?(?:each|per|a (?:dish|plate|person|piece)))(?![a-z])/i;
+
+/**
+ * The latest spending limit stated across a sequence of user messages, or null.
+ * Keeps a Turn-1 cap (e.g. "a dessert under 150") active on Turn-2 follow-ups ("you choose").
+ */
+export function detectConversationBudget(userTexts: readonly string[]): number | null {
+  let budget: number | null = null;
+  for (const text of userTexts) {
+    const found = detectBudgetFromText(text);
+    if (found !== null) budget = found;
+  }
+  return budget;
+}
 
 /**
  * The spending limit stated in a message, in rupees, or null. The last one wins.
