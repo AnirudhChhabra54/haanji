@@ -3,6 +3,21 @@
 Haanji is one Next.js app on top of five packages. The main idea: **a language model may suggest any
 action, but only code decides whether it happens.**
 
+## System diagram
+
+```mermaid
+flowchart LR
+  user([User / Browser]) --> web["apps/web<br/>Next.js UI, REST, SSE"]
+  client([Claude Desktop, Cursor]) -->|Authorization: Bearer| mcp
+  web --> agent["@haanji/agent<br/>model + TurnGate + budget guard"]
+  web -->|buttons, REST| commerce
+  agent -->|in-process MCP| mcp["@haanji/mcp-server<br/>10 stateless tools"]
+  mcp --> commerce["@haanji/commerce<br/>catalogue, carts, orders, food rules"]
+  commerce --> guard["@haanji/guard<br/>rules, confirmations, sanitizer"]
+  commerce --> db[(Postgres / Neon or PGlite)]
+  evals["@haanji/evals"] -.->|/api/eval/token, /mcp| mcp
+```
+
 ## Packages
 
 Each package depends only on those below it.

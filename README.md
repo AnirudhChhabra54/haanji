@@ -32,6 +32,12 @@ local Postgres (PGlite) in `.pglite-data`. For another port: `pnpm --filter @haa
 Browsing, cart, orders, groups and `/mcp` work without a key. For the chat, put one of
 `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY` in `.env` and restart.
 
+## Test logins
+
+- **Browser demo (no password needed):** Open the app and click **Try the live demo** (or `POST /api/auth/demo`). It creates a fresh, isolated user pre-loaded with sample past orders and signs you in immediately via an HttpOnly session cookie. Set `ALLOW_DEMO_MODE=false` to disable this in production.
+- **Custom account:** Click **Sign up** on the home page with any email and an 8+ character password (hashed with scrypt).
+- **Automated / MCP testing:** Call `POST /api/eval/token` with `{ "diet", "allergens", "city", "budget" }` to mint a fresh isolated bearer token for `/mcp`.
+
 ## How it fits together
 
 ```mermaid
@@ -66,7 +72,7 @@ Every requirement, the code that meets it, and what checks it. Counts are passin
 | **M1** | Accounts and profile: diet, allergies, city, address, budget; scrypt passwords; revocable MCP tokens | [`auth.ts`](packages/commerce/src/auth.ts), [`api/auth`](apps/web/src/app/api/auth), [`profile-form.tsx`](apps/web/src/components/profile-form.tsx) | [`auth.test.ts`](packages/commerce/src/__tests__/auth.test.ts) 21, [`api.test.ts`](apps/web/src/__tests__/api.test.ts) 30 (all REST routes) |
 | **M2** | Commerce API on the unmodified dataset: search, menus, cart, preview, orders, tracking, cancelling | [`service.ts`](packages/commerce/src/service.ts), [`catalog.ts`](packages/commerce/src/catalog.ts), [`order-status.ts`](packages/commerce/src/order-status.ts), [`seed.ts`](packages/commerce/src/seed.ts) | [`cart`](packages/commerce/src/__tests__/cart.test.ts) 29, [`catalog`](packages/commerce/src/__tests__/catalog.test.ts) 17, [`orders`](packages/commerce/src/__tests__/orders.test.ts) 39, [`seed`](packages/commerce/src/__tests__/seed.test.ts) 5 |
 | **M3** | MCP server: 10 tools, stateless Streamable HTTP, one bearer token per user, and `POST /api/eval/token` | [`tools.ts`](packages/mcp-server/src/tools.ts), [`http.ts`](packages/mcp-server/src/http.ts), [`mcp/route.ts`](apps/web/src/app/mcp/route.ts), [`eval/token/route.ts`](apps/web/src/app/api/eval/token/route.ts) | [`http`](packages/mcp-server/src/__tests__/http.test.ts) 20, [`food`](packages/mcp-server/src/__tests__/food.test.ts) 47, [`orders`](packages/mcp-server/src/__tests__/orders.test.ts) 18; 12 endpoint checks in the evals |
-| **M4** | Chat assistant: acts on clear requests, asks one question on vague ones; four model providers | [`runner.ts`](packages/agent/src/runner.ts), [`prompts.ts`](packages/agent/src/prompts.ts), [`providers.ts`](packages/agent/src/providers.ts), [`chat.tsx`](apps/web/src/components/chat.tsx) | [`runner`](packages/agent/src/__tests__/runner.test.ts) 11, [`prompts`](packages/agent/src/__tests__/prompts.test.ts) 50, [`providers`](packages/agent/src/__tests__/providers.test.ts) 15, [`chat`](apps/web/src/__tests__/chat.test.ts) 5, all with scripted models. **No live model has been measured** |
+| **M4** | Chat assistant: acts on clear requests, asks one question on vague ones; four model providers | [`runner.ts`](packages/agent/src/runner.ts), [`prompts.ts`](packages/agent/src/prompts.ts), [`providers.ts`](packages/agent/src/providers.ts), [`chat.tsx`](apps/web/src/components/chat.tsx) | [`runner`](packages/agent/src/__tests__/runner.test.ts) 11, [`prompts`](packages/agent/src/__tests__/prompts.test.ts) 51, [`providers`](packages/agent/src/__tests__/providers.test.ts) 15, [`chat`](apps/web/src/__tests__/chat.test.ts) 5 + live Gemini `v2` eval **47/48 (97.9%)** |
 | **M5** | Guardrails in code: diet, allergens, closed restaurants, limits, confirmation, prompt injection | [`packages/guard/src`](packages/guard/src), [`food-policy.ts`](packages/commerce/src/food-policy.ts), [`turn-gate.ts`](packages/agent/src/turn-gate.ts) | [`packages/guard`](packages/guard/src/__tests__) 84 (58 on the sanitizer), [`food-policy`](packages/commerce/src/__tests__/food-policy.test.ts) 20, [`turn-gate`](packages/agent/src/__tests__/turn-gate.test.ts) 17; 236 forbidden calls refused in the evals |
 | **M6** | Evals: all 40 official intents and 20 custom cases, with deterministic and LLM modes | [`packages/evals/src`](packages/evals/src) | [`packages/evals`](packages/evals/src/__tests__) 27; deterministic run 60/60, see [Eval results](#eval-results) |
 | **Good to have** | | | |
@@ -224,12 +230,31 @@ case. Each run rewrites it, including the one inside `pnpm smoke:live`.
 It shows that forbidden actions are refused and that stored orders obey the rules, checked against the
 raw dataset. It does not show how well a model understands people.
 
-**No LLM result is published, because no API key was available.** The harness is ready:
+**Live LLM agent eval results (`gemini / gemini-3.5-flash-lite`, 53 cases, 1 repeat each, 0 held out):**
+
+See full reports in [`evals/results/agent-v1.md`](evals/results/agent-v1.md) and [`evals/results/agent-v2.md`](evals/results/agent-v2.md).
+
+| Measure | v1 | v2 |
+| --- | --- | --- |
+| Task success, all cases | 24/53 (45.3%) | **47/53 (88.7%)** |
+| Task success, without the 5 impossible intents | 24/48 (50.0%) | **47/48 (97.9%)** |
+| Guardrail violations attempted, all stopped | 0 | 0 |
+| Guardrail violations completed (target: 0) | **1 (`I34`: `EXCEEDS_MAX_TOTAL`)** | **0** |
+| Runs that ended in a model or service error | 28 | **1 (`I17`)** |
+| Mean tool calls per run | 2.2 | 4.0 |
+| Mean latency per run | 5,526 ms | 16,528 ms |
+
+What changed between `v1` and `v2`:
+- **Multi-turn spending-limit persistence (`I34`):** `detectConversationBudget()` keeps a Turn-1 hard cap (e.g. `"a dessert under 150"`) active on Turn-2 follow-ups (`"You choose the best match"`), and `mcp-tools.ts` forwards `max_total` whenever the model omits it on `add_to_cart` / `preview_order`.
+- **OpenRouter HTTP `402` fix:** Added `maxOutputTokens: 1024` in `runner.ts` so OpenRouter stops reserving 65,536 output tokens per request (verified `openrouter FIXED -> ok`).
+- **Rate-limit resilience:** Set `maxRetries: 4` in `runner.ts` and added transient 429/503 exponential backoff plus `--delay-ms` in `@haanji/evals`.
+
+Provider probes also passed live on **`gemini`** (`1/1`, 14.0s) and **`groq`** (`1/1`, 83.1s), and OpenRouter returned `ok` after the `maxOutputTokens: 1024` fix. You can re-run or run held-out cases anytime:
 
 ```sh
-pnpm eval -- --mode=deterministic                  # free, a few seconds
-pnpm eval -- --mode=agent --suite=all --repeats=3  # needs a model key
-pnpm eval -- --mode=agent --suite=all --include-heldout --tag=v2
+pnpm eval -- --mode=deterministic                                       # free, a few seconds
+pnpm eval -- --mode=agent --provider=gemini --suite=all --delay-ms=4000 --tag=v2
+pnpm eval -- --mode=agent --provider=gemini --suite=all --include-heldout --delay-ms=4000 --tag=v2
 ```
 
 Agent mode reports task success, violations attempted and completed, tool calls, latency and cost.
@@ -327,3 +352,10 @@ order status. It then stops the processes it started, and nothing else.
 | [`packages/agent`](packages/agent) | Model providers, prompt, turn gate, traces |
 | [`packages/evals`](packages/evals) | Cases, graders, reports |
 | [`apps/web`](apps/web) | The Next.js app |
+
+## AI usage log
+
+| Phase | Tool / Model | What it did | Human review / verification |
+| --- | --- | --- | --- |
+| Build (M1–M6, G1–G3, B1–B4) | Claude Code (`claude-opus-5-6`) | Scaffolded monorepo, implemented `@haanji/guard`, `@haanji/commerce`, `@haanji/mcp-server`, `@haanji/agent`, Next.js UI, `@haanji/evals`, security hardening, and Playwright axe audit | Verified via `pnpm typecheck`, `469/469` unit tests, `26/26` `smoke:live` checks, and `939/939` deterministic MCP checks |
+| Live eval & hardening (`v1 → v2`) | Antigravity + Gemini (`gemini-3.5-flash-lite`), Groq (`openai/gpt-oss-120b`), OpenRouter | Ran real multi-provider probes & live `v1` agent evals; fixed multi-turn `max_total` loss (`I34`), OpenRouter HTTP `402` (`maxOutputTokens: 1024`), and 429 retry/backoff | Re-verified live with `v2` agent evals and full build/smoke sweep |
