@@ -28,3 +28,19 @@ export {
   type TimeSlot,
   type Weather,
 } from './suggestions.js';
+export {
+  NEVER_RELAXED,
+  explainDishRecommendation,
+  negotiateConstraints,
+  type AllergenStatus,
+  type AllergenStatusKind,
+  type DishExplanation,
+  type ExplainDishInput,
+  type NegotiateInput,
+  type NegotiatedItem,
+  type NegotiationCandidate,
+  type NegotiationConstraints,
+  type NegotiationResult,
+  type NegotiationSuggestion,
+  type RelaxableConstraint,
+} from './negotiate.js';
