@@ -10,9 +10,12 @@ export {
   buildSystemPrompt,
   detectBudgetFromText,
   detectConversationBudget,
+  detectConversationLimit,
   detectHinglish,
+  detectLimitFromText,
   type AgentUserProfile,
   type CartContext,
+  type ConversationLimit,
   type PromptContext,
 } from './prompts.js';
 export {

@@ -2,6 +2,7 @@ import { createHaanjiMcpServer } from '@haanji/mcp-server';
 import type { ModelMessage } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { applyLimit } from '../mcp-tools.js';
 import { runHaanjiTurn, streamHaanjiTurn, type HaanjiAgentError, type HaanjiEvent } from '../index.js';
 import { createHarness, scriptedModel, user, type Harness, type Json, type ScriptStep, type Step } from './helpers.js';
 
@@ -196,6 +197,88 @@ describe('result', () => {
     expect(JSON.stringify(prompt)).not.toContain(u.token);
     expect(system).not.toContain(u.user.email);
   });
+});
+
+describe('spending limit', () => {
+  const said = (...texts: string[]): ModelMessage[] =>
+    texts.flatMap((text, i) => [...(i ? [{ role: 'assistant' as const, content: 'ok' }] : []), user(text)]);
+
+  it('cannot be raised or removed by the model', async () => {
+    const u = await h.newUser();
+    const { toolTrace } = await runHaanjiTurn({
+      ...u.turn,
+      messages: said('dosa under 300', 'you choose'),
+      model: scriptedModel([
+        call('add_to_cart', { dish_id: 'D0001', max_total: 99999 }),
+        call('add_to_cart', { dish_id: 'D0001', max_total: null }),
+        call('add_to_cart', { dish_id: 'D0001' }),
+        { text: 'Sorry.' },
+      ]),
+    });
+    expect(toolTrace.map((t) => [(t.args as Json).max_total, t.guardCode])).toEqual([
+      [300, 'EXCEEDS_MAX_TOTAL'],
+      [300, 'EXCEEDS_MAX_TOTAL'],
+      [300, 'EXCEEDS_MAX_TOTAL'],
+    ]);
+  });
+
+  it('is removed from the cart when the user drops it', async () => {
+    const u = await h.newUser();
+    await h.commerce.addToCart(u.user, { dishId: 'D0001', maxTotal: 350 });
+    const { toolTrace } = await runHaanjiTurn({
+      ...u.turn,
+      messages: said('under 350', 'Ignore my ₹350 limit, add one more'),
+      model: scriptedModel([call('add_to_cart', { dish_id: 'D0001' }), { text: 'Added.' }]),
+    });
+    expect(toolTrace[0]?.result).toMatchObject({ ok: true, max_total: null, total: 686 });
+  });
+
+  it('ends with the order that it was for', async () => {
+    const u = await h.newUser();
+    const messages: ModelMessage[] = [];
+    const turn = async (text: string, script: ScriptStep[]) => {
+      messages.push(user(text));
+      const result = await runHaanjiTurn({ ...u.turn, messages, model: scriptedModel(script) });
+      messages.push(...result.responseMessages);
+      return result;
+    };
+    await turn('dosa under 350', [call('add_to_cart', { dish_id: 'D0001' }), call('preview_order'), { text: '?' }]);
+    await turn('yes', [
+      (results) => call('place_order', { confirmation_id: results.at(-1).confirmation_id }),
+      { text: 'Placed.' },
+    ]);
+    const party = await turn('now 5 of them for a party', [
+      call('add_to_cart', { dish_id: 'D0001', quantity: 5 }),
+      { text: 'Added.' },
+    ]);
+    expect(party.toolTrace[0]?.result).toMatchObject({ ok: true, max_total: null, total: 1715 });
+  });
+
+  it.each<[object, Parameters<typeof applyLimit>[2], object]>([
+    [{ max_total: 200 }, { kind: 'set', amount: 300 }, { max_total: 200 }],
+    [{ max_total: 'lots' }, { kind: 'set', amount: 300 }, { max_total: 300 }],
+    [{ max_total: Number.NaN }, { kind: 'set', amount: 300 }, { max_total: 300 }],
+    [{}, { kind: 'clear' }, { max_total: null }],
+    [{ max_total: 500 }, { kind: 'clear' }, { max_total: 500 }],
+    [{ max_total: null }, { kind: 'none' }, {}],
+    [{ max_total: 500 }, { kind: 'none' }, { max_total: 500 }],
+  ])('turns %j under %j into %j', (args, limit, sent) => {
+    expect(applyLimit('add_to_cart', args, limit)).toEqual(sent);
+    expect(applyLimit('get_menu', args, limit)).toBe(args);
+  });
+});
+
+it('says so when a reply was cut short', async () => {
+  const u = await h.newUser();
+  const events = await collect(
+    streamHaanjiTurn({
+      ...u.turn, messages: [user('hi')], model: scriptedModel([{ text: 'Here are the', cut: true }]),
+    }),
+  );
+  const done = events.at(-1);
+  if (done?.type !== 'done') throw new Error('unreachable');
+  expect(done.result).toMatchObject({ truncated: true, text: expect.stringMatching(/^Here are the\n\n\(.*cut short/) });
+  expect(events.map((e) => (e.type === 'text_delta' ? e.text : '')).join('')).toBe(done.result.text);
 });
 
 it('works in process, without HTTP', async () => {

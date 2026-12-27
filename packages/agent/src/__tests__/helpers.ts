@@ -24,6 +24,8 @@ type StreamPart =
 export interface Step {
   text?: string | string[];
   calls?: { name: string; args?: Record<string, unknown> | string }[];
+  /** The output limit was reached. */
+  cut?: boolean;
 }
 /** What the model does in one step. A function gets the results of the tools called so far. */
 export type ScriptStep = Step | ((results: Json[]) => Step);
@@ -50,7 +52,7 @@ export function scriptedModel(
     doStream: async (options) => {
       const entry = script[step++];
       if (!entry) throw new Error(`The script has no step ${step}.`);
-      const { text = [], calls = [] } =
+      const { text = [], calls = [], cut } =
         typeof entry === 'function' ? entry(toolResults(options)) : entry;
       const deltas = typeof text === 'string' ? [text] : text;
       const chunks: StreamPart[] = [
@@ -73,7 +75,7 @@ export function scriptedModel(
         ),
         {
           type: 'finish',
-          finishReason: { unified: calls.length ? 'tool-calls' : 'stop', raw: undefined },
+          finishReason: { unified: cut ? 'length' : calls.length ? 'tool-calls' : 'stop', raw: undefined },
           usage: {
             inputTokens: { total: 1000, noCache: 1000, cacheRead: undefined, cacheWrite: undefined },
             outputTokens: { total: 100, text: 100, reasoning: undefined },

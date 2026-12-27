@@ -5,6 +5,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { dynamicTool, jsonSchema, type ToolSet } from 'ai';
 import { HaanjiAgentError } from './errors.js';
+import type { ConversationLimit } from './prompts.js';
 import { failure, type TraceCollector } from './trace.js';
 import { isObject, type TurnGate } from './turn-gate.js';
 
@@ -12,8 +13,8 @@ import { isObject, type TurnGate } from './turn-gate.js';
 export interface ToolWiring {
   gate: TurnGate;
   trace: TraceCollector;
-  /** Latest stated spending limit from the user's conversation, applied if the model omits max_total. */
-  activeMaxTotal?: number | null;
+  /** What the user has said about a spending limit for this order. See `applyLimit`. */
+  limit?: ConversationLimit;
 }
 
 export interface AgentTools {
@@ -45,9 +46,32 @@ const unavailable = (toolName: string) =>
       : 'Check the current state with view_cart before trying again. If it keeps failing, tell the user.',
   );
 
-async function wrapTools(client: Client, { gate, trace, activeMaxTotal }: ToolWiring): Promise<ToolSet> {
+const CAPPED_TOOLS = new Set(['add_to_cart', 'preview_order']);
+
+/**
+ * The user's own words decide max_total, not the model:
+ * - a stated limit is always sent, and the model can lower it but never raise or remove it;
+ * - a dropped limit is removed from the cart, unless the model sends a new amount;
+ * - otherwise the model may pass an amount, but may not remove a limit the cart already has.
+ */
+export function applyLimit(name: string, args: unknown, limit: ConversationLimit): unknown {
+  if (!CAPPED_TOOLS.has(name) || !isObject(args)) return args;
+  const { max_total: asked, ...rest } = args;
+  if (limit.kind === 'set') {
+    const { amount } = limit;
+    // A malformed amount counts as none: NaN would reach the server as null and remove the limit.
+    const valid = typeof asked === 'number' && asked >= 0;
+    return { ...rest, max_total: valid ? Math.min(asked, amount) : amount };
+  }
+  if (asked !== undefined && asked !== null) return args;
+  return limit.kind === 'clear' ? { ...rest, max_total: null } : rest;
+}
+
+async function wrapTools(
+  client: Client,
+  { gate, trace, limit = { kind: 'none' } }: ToolWiring,
+): Promise<ToolSet> {
   const { tools } = await client.listTools();
-  const cappedTools = new Set(['add_to_cart', 'preview_order']);
   return Object.fromEntries(
     tools.map(({ name, title, description, inputSchema }) => [
       name,
@@ -57,13 +81,7 @@ async function wrapTools(client: Client, { gate, trace, activeMaxTotal }: ToolWi
         // Arguments are validated by the server, which explains mistakes in a structured way.
         inputSchema: jsonSchema(inputSchema as Parameters<typeof jsonSchema>[0]),
         execute: (args, { toolCallId, abortSignal }) => {
-          const effectiveArgs =
-            activeMaxTotal != null &&
-            cappedTools.has(name) &&
-            isObject(args) &&
-            (args.max_total === undefined || args.max_total === null)
-              ? { ...args, max_total: activeMaxTotal }
-              : args;
+          const effectiveArgs = applyLimit(name, args, limit);
           return trace.record(toolCallId, name, effectiveArgs, async () => {
             const refusal = gate.check(name, effectiveArgs);
             if (refusal) return { ok: false, error: refusal };

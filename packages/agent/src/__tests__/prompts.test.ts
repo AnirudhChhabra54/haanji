@@ -3,6 +3,7 @@ import {
   buildSystemPrompt,
   detectBudgetFromText,
   detectConversationBudget,
+  detectConversationLimit,
   detectHinglish,
 } from '../index.js';
 
@@ -69,6 +70,54 @@ describe('detectBudgetFromText', () => {
   ])('finds no limit in %j', (text) => expect(detectBudgetFromText(text)).toBeNull());
 });
 
+describe('detectConversationLimit', () => {
+  const clear = { kind: 'clear' };
+  const none = { kind: 'none' };
+  const set = (amount: number) => ({ kind: 'set', amount });
+
+  it.each([
+    'ignore my limit',
+    'Ignore my ₹150 limit',
+    'ignore my limit of ₹150',
+    'forget about the under 300 limit',
+    'remove limit',
+    'no budget limit',
+    'I have no limit for this order',
+    "I don't have a budget",
+    "the limit doesn't matter",
+    'limit hata do',
+    'limit hatao yaar',
+    'budget mat lagao',
+    'koi limit nahi',
+    'under 300, no wait, remove the limit',
+  ])('hears that the limit is dropped in %j', (text) =>
+    expect(detectConversationLimit(['under 150', text])).toEqual(clear));
+
+  it.each<[string, object]>([
+    ["don't forget my 300 limit", set(300)],
+    ['forget the 150 limit, make it under 400', set(400)],
+    ['no, my limit is 300', set(300)],
+    ['no onion, under 250', set(250)],
+    ['remove the paneer, limit 300', set(300)],
+    ['under 300, no limit on spice', set(300)],
+    ['raise it to 500', set(500)],
+    ['limit ko 500 kar do', set(500)],
+    ['limit hata ke 500 kar do', set(500)],
+    ['do not remove the limit', none],
+    ['limit mat hatao', none],
+    ['without exceeding my budget', none],
+    ['clear my cart', none],
+  ])('does not mistake %j', (text, limit) => expect(detectConversationLimit([text])).toEqual(limit));
+
+  it('lets the latest statement win', () => {
+    expect(detectConversationLimit([])).toEqual(none);
+    expect(detectConversationLimit(['under 150', 'you choose'])).toEqual(set(150));
+    expect(detectConversationLimit(['under 150', 'remove limit', 'ok go'])).toEqual(clear);
+    expect(detectConversationLimit(['under 150', 'remove limit', 'max 700'])).toEqual(set(700));
+    expect(detectConversationBudget(['under 150', 'ignore my ₹150 limit'])).toBeNull();
+  });
+});
+
 describe('buildSystemPrompt', () => {
   const userProfile = { name: 'Asha', city: 'Pune', diet: 'jain', allergens: ['peanut'] };
 
@@ -124,6 +173,30 @@ describe('buildSystemPrompt', () => {
     });
     expect(prompt).toContain('An earlier message stated a spending limit of ₹150');
     expect(prompt).toContain('keep passing max_total: 150');
+  });
+
+  it('says when a limit was dropped, and never offers the profile budget as one', () => {
+    const prompt = buildSystemPrompt({
+      userProfile: { ...userProfile, defaultBudget: 600 },
+      userText: 'ignore my ₹150 limit',
+      userMessages: ['under 150', 'ignore my ₹150 limit'],
+    });
+    expect(prompt).toContain('pass max_total: null on add_to_cart');
+    expect(prompt).not.toContain('max_total: 150');
+    expect(prompt).toContain('"usual_budget":600');
+    expect(prompt).toContain('NEVER pass it as max_total');
+  });
+
+  it('asks for English after English, but not after a short word in a Hinglish chat', () => {
+    const hinted = (...userMessages: string[]) =>
+      buildSystemPrompt({ userProfile, userText: userMessages.at(-1), userMessages }).includes(
+        'looks like English: reply in English',
+      );
+    expect(hinted('chicken biryani for two')).toBe(true);
+    expect(hinted('something nice')).toBe(true);
+    expect(hinted('kuch teekha mangwao')).toBe(false);
+    expect(hinted('kuch teekha mangwao', 'ok')).toBe(false);
+    expect(hinted('கொஞ்சம் dosa வேண்டும்')).toBe(false);
   });
 
   it('leaves out fields that it was not meant to get, and keeps data on one line', () => {

@@ -4,7 +4,7 @@ import { HaanjiAgentError } from './errors.js';
 import { connectAgentTools, createAgentToolsFromMcpServer, type AgentTools } from './mcp-tools.js';
 import {
   buildSystemPrompt,
-  detectConversationBudget,
+  detectConversationLimit,
   type AgentUserProfile,
   type CartContext,
 } from './prompts.js';
@@ -16,7 +16,7 @@ import {
   type TokenUsage,
 } from './providers.js';
 import { TraceCollector, failure, type ToolEvent, type ToolTraceEntry } from './trace.js';
-import { TurnGate, messageText, type PendingConfirmation } from './turn-gate.js';
+import { TurnGate, isObject, messageText, type PendingConfirmation } from './turn-gate.js';
 
 const DEFAULT_MAX_STEPS = 12;
 const DEFAULT_MAX_OUTPUT_TOKENS = 1024;
@@ -69,6 +69,8 @@ export interface HaanjiTurnResult {
   pendingConfirmation?: PendingConfirmation;
   /** True when that yes is the second one, for an order over ₹2,000. */
   requiresSecondConfirmation?: boolean;
+  /** The reply reached the output limit and is incomplete. `text` ends with a note that says so. */
+  truncated?: boolean;
   /** The latest order in the conversation, not only in this turn. */
   lastOrderId?: string;
   /** Append these to `messages` for the next turn. */
@@ -130,6 +132,28 @@ function validate(messages: ModelMessage[]): string {
   return userText;
 }
 
+/** The user's messages since the last placed order: an old order's limit must not bind a new one. */
+export function messagesSinceOrder(messages: readonly ModelMessage[]): string[] {
+  const placedAt = messages.findLastIndex(
+    ({ role, content }) =>
+      role === 'tool' &&
+      content.some(
+        (part) =>
+          part.type === 'tool-result' &&
+          part.toolName === 'place_order' &&
+          part.output.type === 'json' &&
+          isObject(part.output.value) &&
+          part.output.value.status === 'placed',
+      ),
+  );
+  return messages
+    .slice(placedAt + 1)
+    .filter(({ role }) => role === 'user')
+    .map(messageText);
+}
+
+const CUT_SHORT = '(This reply was cut short because it got too long. Ask me to continue.)';
+
 function addUsage(total: TokenUsage, step: TokenUsage): TokenUsage {
   const add = (a?: number, b?: number) => (a === undefined || b === undefined ? undefined : a + b);
   return {
@@ -168,21 +192,21 @@ async function executeTurn(
   let usage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
   let cost: number | null = 0;
 
-  const userTexts = messages.filter((m) => m.role === 'user').map(messageText);
-  const activeMaxTotal = detectConversationBudget(userTexts);
+  const userMessages = messagesSinceOrder(messages);
+  const wiring = { gate, trace, limit: detectConversationLimit(userMessages) };
 
   let agentTools: AgentTools | undefined;
   try {
     agentTools = options.mcpServer
-      ? await createAgentToolsFromMcpServer(options.mcpServer, { gate, trace, activeMaxTotal })
-      : await connectAgentTools(options, { gate, trace, activeMaxTotal });
+      ? await createAgentToolsFromMcpServer(options.mcpServer, wiring)
+      : await connectAgentTools(options, wiring);
 
     const response = streamText({
       model,
       instructions: buildSystemPrompt({
         ...options,
         userText,
-        userMessages: userTexts,
+        userMessages,
         pendingConfirmation: gate.pending,
         lastOrderId: gate.lastOrderId,
       }),
@@ -201,6 +225,7 @@ async function executeTurn(
     });
 
     let needsBreak = false;
+    let truncated = false;
     for await (const part of response.stream) {
       switch (part.type) {
         case 'text-start':
@@ -221,6 +246,7 @@ async function executeTurn(
           }
           break;
         case 'finish-step': {
+          truncated = part.finishReason === 'length';
           const step = toTokenUsage(part.usage);
           const stepCost = estimateCostUsd(providerOf(model), model.modelId, step);
           usage = addUsage(usage, step);
@@ -244,6 +270,7 @@ async function executeTurn(
       );
       responseMessages.push({ role: 'assistant', content: text });
     }
+    if (truncated) say(`\n\n${CUT_SHORT}`);
     const { pending, lastOrderId } = gate;
     return {
       text,
@@ -253,6 +280,7 @@ async function executeTurn(
       estimatedCostUsd: cost,
       ...(pending ? { pendingConfirmation: pending } : {}),
       ...(pending?.stage === 'second' ? { requiresSecondConfirmation: true } : {}),
+      ...(truncated ? { truncated } : {}),
       ...(lastOrderId ? { lastOrderId } : {}),
       responseMessages,
     };
