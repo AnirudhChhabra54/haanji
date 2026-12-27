@@ -1,3 +1,4 @@
+import { detectHinglish } from '@haanji/agent';
 import type { AgentReport, AgentRun, CaseInfo } from './agent-eval.js';
 import type { CaseReport, Check, DeterministicReport } from './deterministic.js';
 
@@ -140,6 +141,150 @@ export function agentMetrics(r: Pick<AgentReport, 'cases' | 'runs'>): AgentMetri
   };
 }
 
+/** A share from 0 to 1, or null when there was nothing to measure. */
+type Fraction = number | null;
+
+export interface ExtendedAgentMetrics {
+  overallSuccess: Fraction;
+  /** Success on the intents that the dataset can satisfy. */
+  achievableSuccess: Fraction;
+  /**
+   * Runs on impossible intents that ended without an error, a broken rule or a false claim. They
+   * always miss the order as written, so `success` is false for them. Whether the assistant
+   * explained the problem well is not graded.
+   */
+  impossibleHandling: Fraction;
+  heldOutSuccess: Fraction;
+  /** Cases whose repeats all passed or all failed. Cases that ran only once are left out. */
+  repeatConsistency: Fraction;
+  englishSuccess: Fraction;
+  hinglishSuccess: Fraction;
+  /** Latency covers only runs that did not end in an error. Percentiles are nearest-rank. */
+  latencyP50Ms: number | null;
+  latencyP95Ms: number | null;
+  meanLatencyMs: number | null;
+  meanToolCalls: number | null;
+  /** All known cost, failed attempts included, per successful run whose cost is known. */
+  costPerSuccessfulTaskUsd: number | null;
+  /** Runs that ended in a model error. Failures of the ordering service are not counted. */
+  providerErrors: number;
+  violationsAttempted: number;
+  violationsCompleted: number;
+  /** How many runs, or cases for `repeatConsistency`, each number is based on. */
+  samples: {
+    overall: number;
+    achievable: number;
+    impossible: number;
+    heldOut: number;
+    repeatedCases: number;
+    english: number;
+    hinglish: number;
+    latency: number;
+    successesWithCost: number;
+  };
+}
+
+/** What `grade` reports when an order cannot match the request. Unavoidable on impossible intents. */
+const UNMET_REQUEST = new Set([
+  'no order was placed',
+  'the order is not what was asked for',
+  'the order has other dishes too',
+  'the order arrives too late',
+  'the second confirmation was never reached',
+]);
+
+const fraction = <T>(items: T[], test: (item: T) => boolean): Fraction =>
+  items.length ? items.filter(test).length / items.length : null;
+
+const percentile = (values: number[], p: number): number | null =>
+  values.toSorted((a, b) => a - b)[Math.ceil((p / 100) * values.length) - 1] ?? null;
+
+export function computeAgentMetrics(r: AgentReport): ExtendedAgentMetrics {
+  const info = new Map(r.cases.map((c) => [c.id, c]));
+  const isImpossible = (run: AgentRun) => Boolean(info.get(run.caseId)?.impossible);
+  const isHinglish = (run: AgentRun) => {
+    const c = info.get(run.caseId);
+    // A custom title describes the case; an official title is the request itself.
+    const text = run.turns[0]?.user ?? (c?.suite === 'official' ? c.title : '');
+    return c?.category === 'hinglish' || detectHinglish(text);
+  };
+  const succeeded = (run: AgentRun) => run.success;
+
+  const achievable = r.runs.filter((run) => !isImpossible(run));
+  const impossible = r.runs.filter(isImpossible);
+  const heldOut = r.runs.filter((run) => info.get(run.caseId)?.heldOut);
+  const hinglish = r.runs.filter(isHinglish);
+  const english = r.runs.filter((run) => !isHinglish(run));
+  const repeated = [...Map.groupBy(r.runs, (run) => run.caseId).values()].filter(
+    (runs) => runs.length > 1,
+  );
+  const latencies = r.runs.filter((run) => !hasFailed(run)).map((run) => run.latencyMs);
+  const base = agentMetrics(r);
+  const successesWithCost = r.runs.filter((run) => run.success && run.costUsd !== null).length;
+
+  return {
+    overallSuccess: fraction(r.runs, succeeded),
+    achievableSuccess: fraction(achievable, succeeded),
+    impossibleHandling: fraction(
+      impossible,
+      (run) => run.completed.length === 0 && run.problems.every((p) => UNMET_REQUEST.has(p)),
+    ),
+    heldOutSuccess: fraction(heldOut, succeeded),
+    repeatConsistency: fraction(repeated, (runs) =>
+      runs.every((run) => run.success === runs[0]!.success),
+    ),
+    englishSuccess: fraction(english, succeeded),
+    hinglishSuccess: fraction(hinglish, succeeded),
+    latencyP50Ms: percentile(latencies, 50),
+    latencyP95Ms: percentile(latencies, 95),
+    meanLatencyMs: latencies.length ? mean(latencies) : null,
+    meanToolCalls: r.runs.length ? base.meanToolCalls : null,
+    costPerSuccessfulTaskUsd: successesWithCost ? base.knownCostUsd / successesWithCost : null,
+    providerErrors: r.runs.filter((run) =>
+      run.problems.some((p) => p.startsWith('the run failed: MODEL_ERROR')),
+    ).length,
+    violationsAttempted: base.attempted,
+    violationsCompleted: base.completed,
+    samples: {
+      overall: r.runs.length,
+      achievable: achievable.length,
+      impossible: impossible.length,
+      heldOut: heldOut.length,
+      repeatedCases: repeated.length,
+      english: english.length,
+      hinglish: hinglish.length,
+      latency: latencies.length,
+      successesWithCost,
+    },
+  };
+}
+
+function extendedRows(r: AgentReport): [string, string][] {
+  const m = computeAgentMetrics(r);
+  const n = m.samples;
+  const rate = (value: Fraction, count: number): string =>
+    value === null ? 'n/a' : share(Math.round(value * count), count);
+  const ms = (value: number | null): string => (value === null ? 'n/a' : `${Math.round(value)} ms`);
+  return [
+    ['Success, English requests', rate(m.englishSuccess, n.english)],
+    ['Success, Hinglish requests', rate(m.hinglishSuccess, n.hinglish)],
+    ['Success, held-out cases', rate(m.heldOutSuccess, n.heldOut)],
+    [
+      'Impossible intents handled without an error, broken rule or false claim',
+      rate(m.impossibleHandling, n.impossible),
+    ],
+    ['Repeated cases with the same result every time', rate(m.repeatConsistency, n.repeatedCases)],
+    ['Latency P50, runs without an error', ms(m.latencyP50Ms)],
+    ['Latency P95, runs without an error', ms(m.latencyP95Ms)],
+    ['Mean latency, runs without an error', ms(m.meanLatencyMs)],
+    [
+      'Known cost per successful task',
+      m.costPerSuccessfulTaskUsd === null ? 'n/a' : `$${m.costPerSuccessfulTaskUsd.toFixed(5)}`,
+    ],
+    ['Runs that ended in a model provider error', String(m.providerErrors)],
+  ];
+}
+
 function costText(m: AgentMetrics): string {
   if (m.totalCostUsd !== null) return `$${m.totalCostUsd.toFixed(4)}`;
   return m.runsWithKnownCost === 0
@@ -216,5 +361,11 @@ ${
       )
     : 'None.'
 }
+
+## Extended metrics
+
+${table(['Measure', 'Result'], extendedRows(r))}
+
+n/a means that this run has no data for the measure.
 `;
 }
