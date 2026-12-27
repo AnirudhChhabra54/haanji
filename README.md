@@ -2,7 +2,7 @@
 
 **Order food in English or Hinglish. Nothing gets ordered until you confirm.**
 
-[Try the live demo](https://haanji-lime.vercel.app) · [Visual walkthrough](#visual-walkthrough) · [Run locally](#quickstart) · [Architecture](docs/ARCHITECTURE.md) · [Evaluations](#eval-results)
+[Try the live demo](https://haanji-lime.vercel.app) · [Visual walkthrough](#visual-walkthrough) · [Live demo testing](#live-demo-testing) · [Run locally](#quickstart) · [Architecture](docs/ARCHITECTURE.md) · [Evaluations](#eval-results)
 
 > “Kuch teekha mangwao, 300 ke andar, peanut mat daalna.”
 >
@@ -46,6 +46,20 @@ Open **Orders** to check status or choose **Add to cart** on a past meal. You ca
 
 - **Group order** lets friends join by link and choose dishes using their own dietary preferences.
 - **Connect AI** shows how to use Haanji from an external assistant through MCP, the protocol that lets assistants call the same ordering tools.
+
+## Live demo testing
+
+**Manual check · Hinglish search and order preview** · [Try the demo](https://haanji-lime.vercel.app)
+
+**1. Search for Chinese food.** The request “Kuch Chinese Mayn Chaiya Tha” returned three Schezwan Fried Rice options from Royal Co 19. Two had spice level 5, at ₹286 and ₹228.
+
+![Hinglish search results showing dish IDs, prices and spice levels in the demo chat](screenshots/haanji-preview.jpg)
+
+**2. Ask for spice level 5.** Haanji selected D0455 at ₹286. The chat and order slip agreed on the item, total and 44-minute ETA. The chat listed soy as an allergen.
+
+![The search_restaurants, add_to_cart and preview_order calls alongside the matching ₹286 order slip and confirmation buttons](screenshots/haanji-tools.jpg)
+
+**Result:** The preview paused for confirmation. This test stopped there. No order was placed.
 
 ## What happens before an order goes through?
 
