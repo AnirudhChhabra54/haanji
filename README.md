@@ -60,13 +60,20 @@ same rules. An order goes:
 
 1. **Add.** Restaurant open? Diet? Allergies? Stated limit? A refused dish changes nothing.
 2. **Preview.** Every check again, then a `confirmation_id` for this exact cart, price and address.
-3. **You reply.** The turn gate holds `place_order` until you have.
+3. **Confirm.** In chat, the [consent check](packages/agent/src/consent.ts) requires approval after the preview. “Haan ji” approves it. “Nahi” cancels that preview. “OK” alone leaves it pending.
 4. **Place.** Every check a third time. The id is spent. Above ₹2,000, you are asked once more.
+
+## Safety checks and evaluations
+
+- **English and Hinglish consent.** “Ruk ja bhai”, “How long will it take?” and “Yes, but remove the drink” all block placement on that turn. [See the tests](packages/agent/src/__tests__/consent.test.ts).
+- **Rogue-model tests.** The [suite](packages/evals/src/rogue-eval.ts) simulates an assistant trying to bypass ordering rules. In a local run, all 12 scenarios were blocked across 43 calls, with zero unsafe orders placed.
+- **Evaluation metrics.** The [reporting module](packages/evals/src/report.ts) calculates held-out success, consistency across repeats, English and Hinglish results, median and p95 latency, and cost per successful run.
+- **Backend only.** The [commerce module](packages/commerce/src/negotiate.ts) can explain a dish recommendation and suggest alternatives when constraints conflict. Chat and the web interface do not use it yet.
 
 ## Checklist
 
-Every requirement, the code that meets it, and what checks it. Counts are passing tests in that file,
-**588 in total** (`pnpm test`). `pnpm smoke:live` repeats the main paths on the production build.
+Run `pnpm test` for package tests and `pnpm smoke:live` for the main flows on a production build.
+The table lists selected tests for each requirement.
 
 | | Requirement | Code | Verified by |
 | --- | --- | --- | --- |
@@ -363,7 +370,7 @@ production build.
 - The sanitizer is pattern-based. It undoes common disguises, such as look-alike letters and hidden
   characters, but will miss some rewordings and languages. Prices, addresses and
   confirmations never depend on it.
-- The turn gate knows that you replied, not that you said yes. Reading "nahi" as no is the model's job.
+- Chat uses a rule-based consent check. Unrecognised phrasing may require another reply. External MCP clients must collect approval themselves.
 - Allergies are understood in English and Romanised Hindi (`moongfali`, `kaju`, `doodh`, `anda`,
   `jhinga`, `gehun`), not in Devanagari.
 - The dataset does not track every allergen. For sesame, say, Haanji warns "not listed / unverified"

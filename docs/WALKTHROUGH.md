@@ -29,8 +29,9 @@ sometimes the wrong one would win. In Haanji the model may believe every word an
 | Any cart edit voids the id | Eval cases C16 and C17 |
 | Another user cannot use it | Eval case C10 |
 
-**The limit:** code proves that the user replied after seeing the order, not that the reply meant yes.
-Reading the reply is the model's job, and the agent evals are there to measure it.
+**Try it in chat.** After a preview, “haan ji” approves the order. “Nahi” rejects the preview,
+so a later “yes” needs a fresh preview first. “OK” alone is ambiguous and cannot place an order.
+External MCP clients must ask for approval themselves.
 
 ## 2. How does Haanji decide to ask or act?
 

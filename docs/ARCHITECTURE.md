@@ -150,7 +150,10 @@ could preview and place in one breath, and answer its own second confirmation to
 lets `place_order` through only in a later turn. An id it did not see being issued is refused. It
 reads this from the conversation stored on the server; the browser can send only its new message.
 
-It does not judge the reply. Whether "haan ji" means yes and "nahi" means no is left to the model.
+The gate checks the latest user message with [classifyConsent](../packages/agent/src/consent.ts).
+Only `APPROVED` passes. A decline invalidates earlier previews in that conversation.
+Pauses, questions and requests for changes block placement on that turn.
+External MCP clients must collect their own user approval.
 
 ## Order status over SSE
 
