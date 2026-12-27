@@ -1,6 +1,6 @@
 # Haanji
 
-[Try the live demo](https://haanji-lime.vercel.app) · [Walkthrough](#visual-walkthrough) · [Run locally](#quickstart) · [Architecture](ARCHITECTURE.md) · [Test results](#eval-results)
+[Try the live demo](https://haanji-lime.vercel.app) · [Walkthrough](#visual-walkthrough) · [Run locally](#quickstart) · [Architecture](#architecture) · [Test results](#eval-results)
 
 > “Kuch teekha mangwao, 300 ke andar, peanut mat daalna.”
 >
@@ -71,6 +71,25 @@ The preview stopped at confirmation. No order was placed.
 | Backend only | [Recommendation explanations and alternative suggestions](packages/commerce/src/negotiate.ts) are tested but haven't been connected to chat. |
 
 [Full competition checklist with code and tests](docs/REFERENCE.md#checklist) · [Technical walkthrough](docs/WALKTHROUGH.md)
+
+## Architecture
+
+Haanji’s chat and external assistants use the same 10 MCP tools. The web app’s buttons call the commerce service directly. Both paths share the same cart, order checks and database.
+
+```mermaid
+flowchart LR
+  user([You]) --> web[Web app<br/>chat, cart, groups]
+  client([Claude Desktop, Cursor]) -->|Bearer token| mcp
+  web --> agent["@haanji/agent<br/>model + turn gate"]
+  web -->|buttons, REST| commerce
+  agent --> mcp["@haanji/mcp-server<br/>10 tools, stateless"]
+  mcp --> commerce["@haanji/commerce<br/>catalogue, carts, orders, food rules"]
+  commerce --> guard["@haanji/guard<br/>rules, confirmations, sanitizer"]
+  commerce --> db[(Postgres or PGlite)]
+  evals["@haanji/evals"] -.->|/api/eval/token, /mcp| mcp
+```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the data model, confirmation flow and trade-offs.
 
 ## How confirmation works
 
