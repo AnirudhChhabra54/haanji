@@ -271,8 +271,18 @@ export function Chat({
         }}
       >
         {/* The placeholder is hidden once there is text, so say it here too. */}
-        <p role="status" className={dictation.phase === 'idle' ? 'sr-only' : 'mb-2 text-sm text-walnut'}>
-          {dictation.phase === 'transcribing' ? 'Transcribing…' : dictation.phase === 'listening' ? 'Listening… tap the mic to finish.' : ''}
+        <p role="status" className={dictation.phase === 'idle' ? 'sr-only' : 'mb-2 flex items-center gap-2 text-sm font-medium text-walnut'}>
+          {dictation.phase === 'listening' && (
+            <span aria-hidden className="relative flex size-2.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-tandoor opacity-75" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-tandoor" />
+            </span>
+          )}
+          {dictation.phase === 'transcribing'
+            ? 'Transcribing…'
+            : dictation.phase === 'listening'
+              ? 'Recording… tap the stop button to finish.'
+              : ''}
         </p>
         {dictation.problem && <p role="alert" className="mb-2 text-sm text-chili">{dictation.problem}</p>}
         <div className="flex items-end gap-2 rounded-xl border border-field bg-white p-1.5 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-tandoor">
@@ -309,16 +319,38 @@ export function Chat({
                   ? 'Cancel transcribing'
                   : 'Speak your order'
             }
-            title={dictation.supported ? 'Speak your order' : 'This browser has no voice input. Try Chrome, Edge or Safari.'}
+            title={
+              !dictation.supported
+                ? 'This browser has no voice input. Try Chrome, Edge or Safari.'
+                : dictation.phase === 'listening'
+                  ? 'Recording… tap to stop'
+                  : dictation.phase === 'transcribing'
+                    ? 'Transcribing… tap to cancel'
+                    : 'Speak your order'
+            }
             onClick={() => {
               // The microphone would hear a reply that is being read.
               voice.stop();
               dictation.toggle();
             }}
-            className={`size-10 px-0! ${dictation.phase !== 'idle' ? 'bg-tandoor-wash text-tandoor' : ''}`}
+            className={`relative size-10 px-0! transition-all ${
+              dictation.phase === 'listening'
+                ? 'bg-tandoor! text-white! hover:bg-tandoor-deep!'
+                : dictation.phase === 'transcribing'
+                  ? 'bg-tandoor-wash text-tandoor'
+                  : ''
+            }`}
           >
+            {dictation.phase === 'listening' && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 animate-ping rounded-md bg-tandoor opacity-35"
+              />
+            )}
             {dictation.phase === 'transcribing' ? (
               <Loader2 aria-hidden className="size-5 animate-spin" />
+            ) : dictation.phase === 'listening' ? (
+              <Square aria-hidden className="size-3.5 fill-current" />
             ) : (
               <Mic aria-hidden className="size-5" />
             )}
