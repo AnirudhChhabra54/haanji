@@ -1,4 +1,5 @@
 import type { HaanjiTurnResult } from '@haanji/agent';
+import type { CommerceService, StoredChat } from '@haanji/commerce';
 import type { TraceView } from './trace-view';
 
 /**
@@ -7,11 +8,8 @@ import type { TraceView } from './trace-view';
  * The agent's turn gate decides from this history whether the user has replied since a
  * confirmation was issued. So the browser sends only its new message, and never history.
  *
- * Durability: this is memory, one conversation per user. After a restart, or on another serverless
- * instance, the conversation starts empty. That is safe: the gate refuses a confirmation it did
- * not see being issued, so the assistant shows a new preview and asks again. Carts, previews made
- * with the buttons, and orders are in the database and are not affected. To keep chats across
- * instances, store `Conversation` in a table or Redis behind these functions.
+ * It is stored in Postgres (or PGlite), one conversation per user, so "haan ji" works on whichever
+ * server instance it reaches. A lease in the same row lets one reply run at a time.
  */
 export type ModelMessages = HaanjiTurnResult['responseMessages'];
 
@@ -29,35 +27,51 @@ export interface Conversation {
   /** What the browser shows. */
   display: ChatMessage[];
   lastOrderId: string | null;
-  /** Set while a reply is being written. */
-  running: AbortController | null;
 }
 
-const MAX_USERS = 2000;
+/** A conversation that this request may write to, until it is saved or released. */
+export interface RunningConversation extends Conversation {
+  userId: string;
+  lease: Date;
+}
+
+/** Longer than the chat route's `maxDuration`, after which the reply is certainly dead. */
+export const LEASE_MS = 125_000;
 const MAX_TURNS = 30;
 const MAX_CHARS = 200_000;
 const MAX_DISPLAY = 100;
+/** Below the 4.5 MB that a Vercel function can return. */
+const MAX_DISPLAY_CHARS = 1_000_000;
 
-declare global {
-  // eslint-disable-next-line no-var
-  var __haanjiChatStore: Map<string, Conversation> | undefined;
-}
-const store = (): Map<string, Conversation> => (globalThis.__haanjiChatStore ??= new Map());
+const toConversation = (chat: StoredChat): Conversation => ({
+  model: chat.modelMessages as ModelMessages,
+  display: chat.displayMessages as ChatMessage[],
+  lastOrderId: chat.lastOrderId,
+});
 
-export function getConversation(userId: string): Conversation {
-  const all = store();
-  const conversation = all.get(userId) ?? { model: [], display: [], lastOrderId: null, running: null };
-  // Re-inserting keeps the map ordered by last use, so the first key is the one to drop.
-  all.delete(userId);
-  all.set(userId, conversation);
-  if (all.size > MAX_USERS) all.delete(all.keys().next().value!);
-  return conversation;
+export const getConversation = async (
+  { chats }: CommerceService,
+  userId: string,
+): Promise<Conversation> => toConversation(await chats.load(userId));
+
+/** A reply still running for the old conversation loses its lease, so it saves nothing. */
+export const clearConversation = ({ chats }: CommerceService, userId: string): Promise<void> =>
+  chats.clear(userId);
+
+/** The conversation, reserved for one reply. Null while another reply is being written. */
+export async function acquireRunLease(
+  { chats }: CommerceService,
+  userId: string,
+): Promise<RunningConversation | null> {
+  const chat = await chats.acquire(userId, LEASE_MS);
+  return chat && { ...toConversation(chat), userId, lease: chat.lease };
 }
 
-export function clearConversation(userId: string): void {
-  store().get(userId)?.running?.abort();
-  store().delete(userId);
-}
+/** For a reply that never started. `saveTurn` releases the lease of one that did. */
+export const releaseRunLease = (
+  { chats }: CommerceService,
+  { userId, lease }: RunningConversation,
+): Promise<void> => chats.release(userId, lease);
 
 /**
  * Drop the oldest turns, always whole ones, so that a tool result keeps its call. The gate counts
@@ -75,7 +89,23 @@ export function trimHistory(messages: ModelMessages): ModelMessages {
   return kept;
 }
 
-export function saveTurn(conversation: Conversation, added: ModelMessages, shown: ChatMessage[]): void {
-  conversation.model = trimHistory([...conversation.model, ...added]);
-  conversation.display = [...conversation.display, ...shown].slice(-MAX_DISPLAY);
+function trimDisplay(messages: ChatMessage[]): ChatMessage[] {
+  let kept = messages.slice(-MAX_DISPLAY);
+  while (kept.length > 2 && JSON.stringify(kept).length > MAX_DISPLAY_CHARS) kept = kept.slice(2);
+  return kept;
+}
+
+/** Stores the finished turn and releases the lease. */
+export async function saveTurn(
+  { chats }: CommerceService,
+  conversation: RunningConversation,
+  added: ModelMessages,
+  shown: ChatMessage[],
+): Promise<void> {
+  const { userId, lease, model, display, lastOrderId } = conversation;
+  await chats.save(userId, lease, {
+    modelMessages: trimHistory([...model, ...added]),
+    displayMessages: trimDisplay([...display, ...shown]),
+    lastOrderId,
+  });
 }

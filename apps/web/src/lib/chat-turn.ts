@@ -6,12 +6,13 @@ import {
 } from '@haanji/agent';
 import { getTimeSlot, type CommerceService, type User, type Weather } from '@haanji/commerce';
 import { createHaanjiMcpServer } from '@haanji/mcp-server';
-import { saveTurn, type Conversation } from './chat-store';
+import { saveTurn, type RunningConversation } from './chat-store';
 import { toTraceView, type TraceView } from './trace-view';
 
 /** Browser events. As the agent's, but with compact traces and without the model's messages. */
 export type ChatEvent =
-  | Exclude<HaanjiEvent, { type: 'tool_end' | 'done' | 'preview_ready' }>
+  | Exclude<HaanjiEvent, { type: 'tool_end' | 'done' | 'preview_ready' | 'error' }>
+  | { type: 'error'; code: string; message: string }
   | { type: 'tool_end'; entry: TraceView }
   | {
       type: 'preview_ready';
@@ -41,10 +42,12 @@ function previewEvent(result: Record<string, unknown>, stage: 'first' | 'second'
 interface ChatTurnInput {
   commerce: CommerceService;
   user: User;
-  conversation: Conversation;
+  conversation: RunningConversation;
   message: string;
   weather?: Weather;
   signal: AbortSignal;
+  /** Stops the turn like `signal`, but tells the user that it took too long. */
+  deadline?: AbortSignal;
   /** Defaults to the model that the environment selects. */
   model?: AgentModel;
   onError?: (error: unknown) => void;
@@ -58,7 +61,7 @@ interface ChatTurnInput {
  * are in the tools, so they are the same on both paths.
  */
 export async function* runChatTurn(input: ChatTurnInput): AsyncGenerator<ChatEvent, void> {
-  const { commerce, user, conversation, message, weather, signal, model, onError } = input;
+  const { commerce, user, conversation, message, weather, signal, deadline, model, onError } = input;
   const userMessage = { role: 'user' as const, content: message };
   const trace: TraceView[] = [];
   let text = '';
@@ -74,7 +77,7 @@ export async function* runChatTurn(input: ChatTurnInput): AsyncGenerator<ChatEve
       mcpServer: createHaanjiMcpServer({ commerce, user }),
       timeOfDay: getTimeSlot(new Date()),
       weatherHint: weather,
-      abortSignal: signal,
+      abortSignal: deadline ? AbortSignal.any([signal, deadline]) : signal,
       model,
       onError,
     });
@@ -103,8 +106,14 @@ export async function* runChatTurn(input: ChatTurnInput): AsyncGenerator<ChatEve
           break;
         }
         case 'error':
-          error = { code: event.code, message: event.message };
-          yield event;
+          error =
+            event.code === 'ABORTED' && deadline?.aborted && !signal.aborted
+              ? {
+                  code: 'TIMED_OUT',
+                  message: 'That took too long, so I stopped. Check your cart, then try again.',
+                }
+              : { code: event.code, message: event.message };
+          yield { type: 'error', ...error };
           break;
         case 'text_delta':
           text += event.text;
@@ -117,7 +126,8 @@ export async function* runChatTurn(input: ChatTurnInput): AsyncGenerator<ChatEve
   } finally {
     // A failed turn has no complete tool messages. Any preview in it is then unknown to the gate
     // and cannot be confirmed in chat, so the assistant has to show a new one.
-    saveTurn(
+    await saveTurn(
+      commerce,
       conversation,
       [
         userMessage,

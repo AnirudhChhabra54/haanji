@@ -1,7 +1,7 @@
-import { CommerceError, type User } from '@haanji/commerce';
+import { CommerceError, type CommerceService, type User } from '@haanji/commerce';
 import { z } from 'zod';
 import { id } from './schemas';
-import { clientIp, type RateLimiter } from './rate-limit';
+import { MINUTE, clientIp, type RateLimiter } from './rate-limit';
 import { getSessionUser } from './session';
 
 /** The body of every failed API response. */
@@ -100,32 +100,43 @@ interface RouteOptions {
   allowCrossSite?: boolean;
 }
 
+const tooMany = (wait: number, message = `Too many requests. Try again in ${wait} seconds.`) =>
+  new HttpError(429, 'RATE_LIMITED', message, { 'Retry-After': String(wait) });
+
 export function limit(limiter: RateLimiter, key: string): void {
   const wait = limiter.take(key);
-  if (wait > 0) {
-    throw new HttpError(429, 'RATE_LIMITED', `Too many requests. Try again in ${wait} seconds.`, {
-      'Retry-After': String(wait),
-    });
-  }
+  if (wait > 0) throw tooMany(wait);
+}
+
+/** Like `limit`, but counted in the database, so it holds across all server instances. */
+export async function limitShared(
+  { rateLimits }: CommerceService,
+  key: string,
+  max: number,
+  windowMs: number = MINUTE,
+  message?: string,
+): Promise<void> {
+  const wait = await rateLimits.take(key, max, windowMs);
+  if (wait > 0) throw tooMany(wait, message);
 }
 
 /** Far above any real request. Without a limit, one large body could exhaust the server's memory. */
-const MAX_BODY_BYTES = 64 * 1024;
+export const MAX_BODY_BYTES = 64 * 1024;
 
-async function readText(request: Request): Promise<string> {
+export async function readBytes(request: Request, max: number): Promise<Buffer<ArrayBuffer>> {
   const tooLarge = () =>
-    new HttpError(413, 'PAYLOAD_TOO_LARGE', `The request body is over ${MAX_BODY_BYTES} bytes.`);
-  if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) throw tooLarge();
-  if (!request.body) return '';
+    new HttpError(413, 'PAYLOAD_TOO_LARGE', `The request body is over ${max} bytes.`);
+  if (Number(request.headers.get('content-length')) > max) throw tooLarge();
+  if (!request.body) return Buffer.alloc(0);
   // The header can be missing, so count as well. Leaving the loop early cancels the stream.
   const chunks: Uint8Array[] = [];
   let size = 0;
   for await (const chunk of request.body as unknown as AsyncIterable<Uint8Array>) {
     size += chunk.byteLength;
-    if (size > MAX_BODY_BYTES) throw tooLarge();
+    if (size > max) throw tooLarge();
     chunks.push(chunk);
   }
-  return new TextDecoder().decode(Buffer.concat(chunks));
+  return Buffer.concat(chunks);
 }
 
 /** Postgres cannot store NUL or half a surrogate pair. Refuse them here, or they become a 500. */
@@ -171,7 +182,7 @@ export const userRoute = <P = NoParams>(
 
 /** Validate the JSON body. An absent body counts as `{}`. */
 export async function readBody<S extends z.ZodType>(request: Request, schema: S): Promise<z.output<S>> {
-  const text = await readText(request);
+  const text = new TextDecoder().decode(await readBytes(request, MAX_BODY_BYTES));
   let body: unknown = {};
   if (text.trim()) {
     try {

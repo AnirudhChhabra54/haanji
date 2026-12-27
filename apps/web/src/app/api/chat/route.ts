@@ -1,16 +1,25 @@
 import { resolveAgentConfig } from '@haanji/agent';
+import { after } from 'next/server';
 import { z } from 'zod';
-import { clearConversation, getConversation } from '@/lib/chat-store';
+import {
+  acquireRunLease,
+  clearConversation,
+  getConversation,
+  releaseRunLease,
+} from '@/lib/chat-store';
 import { runChatTurn } from '@/lib/chat-turn';
 import { getCommerce } from '@/lib/commerce';
-import { HttpError, limit, logUnexpected, readBody, userRoute } from '@/lib/http';
-import { chatLimiter } from '@/lib/rate-limit';
+import { HttpError, limitShared, logUnexpected, readBody, userRoute } from '@/lib/http';
+import { DAY, clientIp, dailyChatCap } from '@/lib/rate-limit';
 import { weather } from '@/lib/schemas';
 import { sseResponse } from '@/lib/sse';
+import { voiceAvailable } from '@/lib/transcribe';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
+/** Stop well before the platform kills the function, so that the partial reply is still saved. */
+const TURN_MS = 100_000;
 
 /** What to set in `.env` for each provider. */
 const SETUP = [
@@ -29,11 +38,15 @@ function aiStatus() {
 export type AiStatus = ReturnType<typeof aiStatus>;
 
 export const GET = userRoute(async (user) =>
-  Response.json({ ai: aiStatus(), messages: getConversation(user.id).display }),
+  Response.json({
+    ai: aiStatus(),
+    voiceAvailable: voiceAvailable(),
+    messages: (await getConversation(await getCommerce(), user.id)).display,
+  }),
 );
 
 export const DELETE = userRoute(async (user) => {
-  clearConversation(user.id);
+  await clearConversation(await getCommerce(), user.id);
   return Response.json({ ok: true });
 });
 
@@ -43,10 +56,21 @@ const body = z.object({
   weather: weather.optional(),
 });
 
+function keepAlive(work: Promise<void>): void {
+  try {
+    after(() => work);
+  } catch {
+    // Outside a Next.js request, as in tests, there is nothing to keep alive.
+  }
+}
+
 /** Streams one reply. Events are listed in `ChatEvent` in lib/chat-turn.ts. */
 export const POST = userRoute(async (user, request) => {
+  const deadline = AbortSignal.timeout(TURN_MS);
   const input = await readBody(request, body);
-  limit(chatLimiter, user.id);
+  const commerce = await getCommerce();
+  await limitShared(commerce, `chat:user:${user.id}`, 30);
+  await limitShared(commerce, `chat:ip:${clientIp(request)}`, 60);
 
   const ai = aiStatus();
   if (!ai.configured) {
@@ -61,20 +85,27 @@ export const POST = userRoute(async (user, request) => {
     );
   }
 
-  const conversation = getConversation(user.id);
-  if (conversation.running) {
+  const conversation = await acquireRunLease(commerce, user.id);
+  if (!conversation) {
     throw new HttpError(409, 'CHAT_BUSY', 'Haanji is still replying to your last message.');
   }
-  const running = new AbortController();
-  conversation.running = running;
-  let commerce;
   try {
-    commerce = await getCommerce();
+    // Counted last, so that refused requests do not use up everyone's allowance.
+    await limitShared(
+      commerce,
+      'chat:day',
+      dailyChatCap(),
+      DAY,
+      'Chat has reached its limit for today. Browsing, cart and orders still work.',
+    );
   } catch (error) {
-    conversation.running = null;
+    await releaseRunLease(commerce, conversation);
     throw error;
   }
 
+  let finished = () => {};
+  // If the reader leaves, keep a serverless instance alive until the turn is stored.
+  keepAlive(new Promise<void>((resolve) => (finished = resolve)));
   return sseResponse(
     request,
     async ({ send }, gone) => {
@@ -84,7 +115,8 @@ export const POST = userRoute(async (user, request) => {
           commerce,
           user,
           conversation,
-          signal: AbortSignal.any([gone, running.signal]),
+          signal: gone,
+          deadline,
           // The provider's own error can contain a key, so only its type is logged.
           onError: (error) =>
             logUnexpected('chat', new Error(error instanceof Error ? error.message : 'unknown')),
@@ -98,7 +130,11 @@ export const POST = userRoute(async (user, request) => {
           message: 'Something went wrong. Check your cart, then try again.',
         });
       } finally {
-        conversation.running = null;
+        // Does nothing after a normal turn, which has already saved and released it.
+        await releaseRunLease(commerce, conversation).catch((error: unknown) =>
+          logUnexpected('chat lease', error),
+        );
+        finished();
       }
     },
     // Chat runs the MCP tools in this process; external clients use the same tools over /mcp.

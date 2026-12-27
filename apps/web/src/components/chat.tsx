@@ -1,7 +1,7 @@
 'use client';
 
 import type { Weather } from '@haanji/commerce';
-import { ArrowUp, Mic, Receipt, Square, Trash2, Volume2, VolumeX } from 'lucide-react';
+import { ArrowUp, Loader2, Mic, Receipt, Square, Trash2, Volume2, VolumeX } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AiStatus } from '@/app/api/chat/route';
@@ -69,13 +69,15 @@ export function Chat({
   const [reply, setReply] = useState<AbortController | null>(null);
   const [error, setError] = useState<ApiErrorBody | null>(null);
   const end = useRef<HTMLDivElement>(null);
-  const dictation = useDictation(setDraft);
+  const [voiceAvailable, setVoiceAvailable] = useState(false);
+  const dictation = useDictation({ server: voiceAvailable, draft, setDraft });
   const voice = useReadAloud();
 
   useEffect(() => {
-    api<{ ai: AiStatus; messages: ChatMessage[] }>('/api/chat').then(
+    api<{ ai: AiStatus; voiceAvailable: boolean; messages: ChatMessage[] }>('/api/chat').then(
       (r) => {
         setAi(r.ai);
+        setVoiceAvailable(r.voiceAvailable);
         setMessages(r.messages);
       },
       (cause) => setError(toBody(cause)),
@@ -88,7 +90,7 @@ export function Chat({
   const editReply = (edit: (message: ChatMessage) => ChatMessage) =>
     setMessages((all) => [...all.slice(0, -1), edit(all.at(-1)!)]);
 
-  const handle = (event: ChatEvent) => {
+  const handle = (event: ChatEvent, replyId: string) => {
     switch (event.type) {
       case 'text_delta':
         return editReply((m) => ({ ...m, text: m.text + event.text }));
@@ -116,7 +118,8 @@ export function Chat({
         void app.refreshCart();
         return;
       case 'done':
-        return voice.speak(event.result.text);
+        // A closing note is only in the result.
+        return voice.announce(replyId, event.result.text);
       case 'error':
         editReply((m) => ({ ...m, error: { code: event.code, message: event.message } }));
     }
@@ -125,11 +128,14 @@ export function Chat({
   const send = async (text: string) => {
     const message = text.trim();
     if (!message || reply) return;
+    // Otherwise late speech would refill the box that is emptied here.
+    dictation.cancel();
     const stop = new AbortController();
+    const answer = newMessage('assistant');
     setReply(stop);
     setError(null);
     setDraft('');
-    setMessages((all) => [...all, newMessage('user', message), newMessage('assistant')]);
+    setMessages((all) => [...all, newMessage('user', message), answer]);
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
@@ -141,7 +147,7 @@ export function Chat({
         const body = (await response.json()) as { error: ApiErrorBody };
         throw new ApiError(response.status, body.error);
       }
-      for await (const event of readSse(response)) handle(event as ChatEvent);
+      for await (const event of readSse(response)) handle(event as ChatEvent, answer.id);
     } catch (cause) {
       const failure = stop.signal.aborted
         ? { code: 'ABORTED', message: 'This reply was stopped.' }
@@ -157,6 +163,7 @@ export function Chat({
 
   const clear = async () => {
     reply?.abort();
+    voice.stop();
     await api('/api/chat', { method: 'DELETE' }).catch(() => {});
     setMessages([]);
   };
@@ -222,6 +229,22 @@ export function Chat({
                 ) : (
                   !m.error && reply && i === messages.length - 1 && <p className="text-walnut">One moment…</p>
                 )}
+                {voice.supported && m.text && !(reply && i === messages.length - 1) && (
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    className="-ml-3"
+                    aria-label={voice.speaking === m.id ? 'Stop reading this reply' : 'Listen to this reply'}
+                    onClick={() => (voice.speaking === m.id ? voice.stop() : voice.read(m.id, m.text))}
+                  >
+                    {voice.speaking === m.id ? (
+                      <Square aria-hidden className="size-3.5 fill-current" />
+                    ) : (
+                      <Volume2 aria-hidden className="size-4" />
+                    )}
+                    {voice.speaking === m.id ? 'Stop' : 'Listen'}
+                  </Button>
+                )}
                 {m.error && (
                   <Notice tone={m.error.code === 'AI_NOT_CONFIGURED' || m.error.code === 'ABORTED' ? 'amber' : 'red'} code={m.error.code}>
                     {m.error.message}
@@ -247,6 +270,10 @@ export function Chat({
           void send(draft);
         }}
       >
+        {/* The placeholder is hidden once there is text, so say it here too. */}
+        <p role="status" className={dictation.phase === 'idle' ? 'sr-only' : 'mb-2 text-sm text-walnut'}>
+          {dictation.phase === 'transcribing' ? 'Transcribing…' : dictation.phase === 'listening' ? 'Listening… tap the mic to finish.' : ''}
+        </p>
         {dictation.problem && <p role="alert" className="mb-2 text-sm text-chili">{dictation.problem}</p>}
         <div className="flex items-end gap-2 rounded-xl border border-field bg-white p-1.5 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-tandoor">
           <textarea
@@ -254,7 +281,13 @@ export function Chat({
             rows={1}
             maxLength={2000}
             value={draft}
-            placeholder={dictation.listening ? 'Listening…' : 'What do you feel like eating?'}
+            placeholder={
+              dictation.phase === 'listening'
+                ? 'Listening…'
+                : dictation.phase === 'transcribing'
+                  ? 'Transcribing…'
+                  : 'What do you feel like eating?'
+            }
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -268,13 +301,27 @@ export function Chat({
             variant="quiet"
             size="sm"
             disabled={!dictation.supported}
-            aria-pressed={dictation.listening}
-            aria-label={dictation.listening ? 'Stop listening' : 'Speak your order'}
+            aria-pressed={dictation.phase === 'listening'}
+            aria-label={
+              dictation.phase === 'listening'
+                ? 'Stop listening'
+                : dictation.phase === 'transcribing'
+                  ? 'Cancel transcribing'
+                  : 'Speak your order'
+            }
             title={dictation.supported ? 'Speak your order' : 'This browser has no voice input. Try Chrome, Edge or Safari.'}
-            onClick={dictation.toggle}
-            className={`size-10 px-0! ${dictation.listening ? 'bg-tandoor-wash text-tandoor' : ''}`}
+            onClick={() => {
+              // The microphone would hear a reply that is being read.
+              voice.stop();
+              dictation.toggle();
+            }}
+            className={`size-10 px-0! ${dictation.phase !== 'idle' ? 'bg-tandoor-wash text-tandoor' : ''}`}
           >
-            <Mic aria-hidden className="size-5" />
+            {dictation.phase === 'transcribing' ? (
+              <Loader2 aria-hidden className="size-5 animate-spin" />
+            ) : (
+              <Mic aria-hidden className="size-5" />
+            )}
           </Button>
           {reply ? (
             <Button size="sm" aria-label="Stop the reply" onClick={() => reply.abort()} className="size-10 px-0!">

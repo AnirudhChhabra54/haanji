@@ -147,6 +147,63 @@ describe('sessions', () => {
   });
 });
 
+describe('demo accounts', () => {
+  it('are limited to 30 an hour for each address, counted in the database', async () => {
+    const headers = freshIp();
+    const key = `demo:ip:${headers['x-forwarded-for']}`;
+    for (let i = 0; i < 30; i++) await commerce.rateLimits.take(key, 30, 60 * 60_000);
+    const { status, body } = await new Browser().call(demo.POST, { headers, body: {} });
+    expect([status, body.error.code]).toEqual([429, 'RATE_LIMITED']);
+  });
+});
+
+describe('/mcp', () => {
+  const post = (body: string, headers: Record<string, string> = {}) =>
+    mcp.POST(
+      new Request('http://haanji.test/mcp', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...freshIp(), ...headers },
+        body,
+      }),
+    );
+  const list = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+
+  it('refuses bodies over 64 KB with a JSON-RPC error that browsers can read', async () => {
+    for (const response of [
+      await post(`"${'x'.repeat(70_000)}"`),
+      await post(list, { 'content-length': '70000' }),
+    ]) {
+      expect(response.status).toBe(413);
+      expect(response.headers.get('access-control-allow-origin')).toBe('*');
+      expect(await response.json()).toMatchObject({ jsonrpc: '2.0', error: { code: -32000 }, id: null });
+    }
+  });
+
+  it('allows 600 requests a minute for one token', async () => {
+    const headers = { authorization: `Bearer ${crypto.randomUUID()}` };
+    const statuses = new Set<number>();
+    for (let i = 0; i < 600; i++) statuses.add((await post(list, headers)).status);
+    expect([...statuses]).toEqual([401]);
+    const refused = await post(list, headers);
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect((await post(list)).status).toBe(401);
+  });
+
+  it('answers 503 in JSON-RPC, without details, when the database is down', async () => {
+    const working = globalThis.__haanjiCommerce;
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    globalThis.__haanjiCommerce = Promise.reject(new Error('connect postgres://admin:hunter2@db'));
+    const response = await post(list);
+    globalThis.__haanjiCommerce = working;
+    log.mockRestore();
+    expect(response.status).toBe(503);
+    const text = await response.text();
+    expect(JSON.parse(text)).toMatchObject({ jsonrpc: '2.0', error: { code: -32603 }, id: null });
+    expect(text).not.toMatch(/hunter2|postgres/);
+  });
+});
+
 describe('cart and orders', () => {
   it('blocks unsafe dishes with the guard code', async () => {
     const browser = await signedIn({ allergens: ['peanut'] });
