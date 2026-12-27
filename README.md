@@ -140,6 +140,6 @@ pnpm eval -- --mode=deterministic
 
 ## AI usage log
 
-I used Claude Code for the initial implementation, tests and safety fixes. Antigravity, Gemini, Groq and OpenRouter helped with model comparisons and debugging. Codex reviewed the repository, ran checks, captured screenshots and edited the documentation.
+I used Claude Code for the initial implementation, tests and safety fixes. Antigravity, Gemini, Groq and OpenRouter helped with model comparisons and debugging.
 
 [Implementation and verification log](docs/REFERENCE.md#ai-usage-log) · [Known limitations](docs/REFERENCE.md#known-limits)
