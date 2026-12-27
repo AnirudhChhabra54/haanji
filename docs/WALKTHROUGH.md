@@ -105,7 +105,30 @@ right each time. Three expectations were wrong:
 | --- | --- | --- |
 | Task success, all cases | 24/53 (45.3%) | **47/53 (88.7%)** |
 | Task success, without the 5 impossible intents | 24/48 (50.0%) | **47/48 (97.9%)** |
+| Task success among completed runs on possible intents | 24/24 (100.0%) | 47/47 (100.0%) |
 | Guardrail violations attempted / completed | 0 / **1 (`I34`)** | 0 / **0** |
 | Runs ending in `MODEL_ERROR` | 28 | **1 (`I17`)** |
+| Estimated cost | $0.17 known across 25/53 runs | $0.40 known across 52/53 runs |
+
+Most of the gain is **reliability**: 27 fewer runs lost to provider errors. Every run on a possible intent
+that finished passed in both versions. The behaviour change is the `I34` limit.
 
 *Note: all 13/13 non-heldout custom cases passed in `v2` (including Hinglish, closed restaurant, diet, unlisted allergen, prompt injection, money rules, cart conflict, and multi-turn edit). Full traces are in [`evals/results/agent-v1.md`](../evals/results/agent-v1.md) and [`evals/results/agent-v2.md`](../evals/results/agent-v2.md).*
+
+### What a later audit found
+
+**The evals passed replies that were wrong about allergens.** The prompt told the model to say "not listed
+/ unverified" and it used the phrase for allergens that *are* listed: "Dairy (allergen not listed /
+unverified)" for a Fruit Custard that is tagged dairy. 5 of the 47 `v2` passes do this, so `v2` would
+score 42/48 today. The server now writes the wording, and the grader fails such replies.
+
+**A limit could be raised by the model, and never dropped by the user.** The code filled in a missing
+`max_total` but let `99999` through, "ignore my ₹150 limit" set a limit of ₹150, and one order's limit
+carried over to the next. The user's words now decide: see [Architecture](ARCHITECTURE.md#three-separate-money-rules).
+
+**"Haan ji" could reach a server that had never seen the preview.** Chat history was in one instance's
+memory. That was safe, because an unknown confirmation is refused, but on Vercel an order might never go
+through. It is now in Postgres.
+
+These fixes have unit tests. They have not been measured with a live model yet, and no saved run
+includes the held-out cases.

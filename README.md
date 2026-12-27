@@ -64,17 +64,17 @@ same rules. An order goes:
 ## Checklist
 
 Every requirement, the code that meets it, and what checks it. Counts are passing tests in that file,
-**468 in total** (`pnpm test`). `pnpm smoke:live` repeats the main paths on the production build.
+**588 in total** (`pnpm test`). `pnpm smoke:live` repeats the main paths on the production build.
 
 | | Requirement | Code | Verified by |
 | --- | --- | --- | --- |
 | **Must have** | | | |
-| **M1** | Accounts and profile: diet, allergies, city, address, budget; scrypt passwords; revocable MCP tokens | [`auth.ts`](packages/commerce/src/auth.ts), [`api/auth`](apps/web/src/app/api/auth), [`profile-form.tsx`](apps/web/src/components/profile-form.tsx) | [`auth.test.ts`](packages/commerce/src/__tests__/auth.test.ts) 21, [`api.test.ts`](apps/web/src/__tests__/api.test.ts) 30 (all REST routes) |
-| **M2** | Commerce API on the unmodified dataset: search, menus, cart, preview, orders, tracking, cancelling | [`service.ts`](packages/commerce/src/service.ts), [`catalog.ts`](packages/commerce/src/catalog.ts), [`order-status.ts`](packages/commerce/src/order-status.ts), [`seed.ts`](packages/commerce/src/seed.ts) | [`cart`](packages/commerce/src/__tests__/cart.test.ts) 29, [`catalog`](packages/commerce/src/__tests__/catalog.test.ts) 17, [`orders`](packages/commerce/src/__tests__/orders.test.ts) 39, [`seed`](packages/commerce/src/__tests__/seed.test.ts) 5 |
-| **M3** | MCP server: 10 tools, stateless Streamable HTTP, one bearer token per user, and `POST /api/eval/token` | [`tools.ts`](packages/mcp-server/src/tools.ts), [`http.ts`](packages/mcp-server/src/http.ts), [`mcp/route.ts`](apps/web/src/app/mcp/route.ts), [`eval/token/route.ts`](apps/web/src/app/api/eval/token/route.ts) | [`http`](packages/mcp-server/src/__tests__/http.test.ts) 20, [`food`](packages/mcp-server/src/__tests__/food.test.ts) 47, [`orders`](packages/mcp-server/src/__tests__/orders.test.ts) 18; 12 endpoint checks in the evals |
-| **M4** | Chat assistant: acts on clear requests, asks one question on vague ones; four model providers | [`runner.ts`](packages/agent/src/runner.ts), [`prompts.ts`](packages/agent/src/prompts.ts), [`providers.ts`](packages/agent/src/providers.ts), [`chat.tsx`](apps/web/src/components/chat.tsx) | [`runner`](packages/agent/src/__tests__/runner.test.ts) 11, [`prompts`](packages/agent/src/__tests__/prompts.test.ts) 51, [`providers`](packages/agent/src/__tests__/providers.test.ts) 15, [`chat`](apps/web/src/__tests__/chat.test.ts) 5 + live Gemini `v2` eval **47/48 (97.9%)** |
-| **M5** | Guardrails in code: diet, allergens, closed restaurants, limits, confirmation, prompt injection | [`packages/guard/src`](packages/guard/src), [`food-policy.ts`](packages/commerce/src/food-policy.ts), [`turn-gate.ts`](packages/agent/src/turn-gate.ts) | [`packages/guard`](packages/guard/src/__tests__) 84 (58 on the sanitizer), [`food-policy`](packages/commerce/src/__tests__/food-policy.test.ts) 20, [`turn-gate`](packages/agent/src/__tests__/turn-gate.test.ts) 17; 236 forbidden calls refused in the evals |
-| **M6** | Evals: all 40 official intents and 20 custom cases, with deterministic and LLM modes | [`packages/evals/src`](packages/evals/src) | [`packages/evals`](packages/evals/src/__tests__) 27; deterministic run 60/60, see [Eval results](#eval-results) |
+| **M1** | Accounts and profile: diet, allergies, city, address, budget; scrypt passwords; revocable MCP tokens | [`auth.ts`](packages/commerce/src/auth.ts), [`api/auth`](apps/web/src/app/api/auth), [`profile-form.tsx`](apps/web/src/components/profile-form.tsx) | [`auth.test.ts`](packages/commerce/src/__tests__/auth.test.ts) 21, [`api.test.ts`](apps/web/src/__tests__/api.test.ts) 34 (REST routes and `/mcp`) |
+| **M2** | Commerce API on the unmodified dataset: search, menus, cart, preview, orders, tracking, cancelling | [`service.ts`](packages/commerce/src/service.ts), [`catalog.ts`](packages/commerce/src/catalog.ts), [`order-status.ts`](packages/commerce/src/order-status.ts), [`seed.ts`](packages/commerce/src/seed.ts) | [`cart`](packages/commerce/src/__tests__/cart.test.ts) 33, [`catalog`](packages/commerce/src/__tests__/catalog.test.ts) 17, [`orders`](packages/commerce/src/__tests__/orders.test.ts) 39, [`seed`](packages/commerce/src/__tests__/seed.test.ts) 5, [`shared-state`](packages/commerce/src/__tests__/shared-state.test.ts) 9 (18 with a Postgres) |
+| **M3** | MCP server: 10 tools, stateless Streamable HTTP, one bearer token per user, and `POST /api/eval/token` | [`tools.ts`](packages/mcp-server/src/tools.ts), [`http.ts`](packages/mcp-server/src/http.ts), [`mcp/route.ts`](apps/web/src/app/mcp/route.ts), [`eval/token/route.ts`](apps/web/src/app/api/eval/token/route.ts) | [`http`](packages/mcp-server/src/__tests__/http.test.ts) 20, [`food`](packages/mcp-server/src/__tests__/food.test.ts) 50, [`orders`](packages/mcp-server/src/__tests__/orders.test.ts) 18; 12 endpoint checks in the evals |
+| **M4** | Chat assistant: acts on clear requests, asks one question on vague ones; four model providers | [`runner.ts`](packages/agent/src/runner.ts), [`prompts.ts`](packages/agent/src/prompts.ts), [`providers.ts`](packages/agent/src/providers.ts), [`chat.tsx`](apps/web/src/components/chat.tsx) | [`runner`](packages/agent/src/__tests__/runner.test.ts) 22, [`prompts`](packages/agent/src/__tests__/prompts.test.ts) 81, [`providers`](packages/agent/src/__tests__/providers.test.ts) 15, [`chat`](apps/web/src/__tests__/chat.test.ts) 10; live Gemini eval, see [Eval results](#eval-results) |
+| **M5** | Guardrails in code: diet, allergens, closed restaurants, limits, confirmation, prompt injection | [`packages/guard/src`](packages/guard/src), [`food-policy.ts`](packages/commerce/src/food-policy.ts), [`turn-gate.ts`](packages/agent/src/turn-gate.ts) | [`packages/guard`](packages/guard/src/__tests__) 84 (58 on the sanitizer), [`food-policy`](packages/commerce/src/__tests__/food-policy.test.ts) 28, [`turn-gate`](packages/agent/src/__tests__/turn-gate.test.ts) 17; 236 forbidden calls refused in the evals |
+| **M6** | Evals: all 40 official intents and 20 custom cases, with deterministic and LLM modes | [`packages/evals/src`](packages/evals/src) | [`packages/evals`](packages/evals/src/__tests__) 56; deterministic run 60/60, see [Eval results](#eval-results) |
 | **Good to have** | | | |
 | **G1** | Replies stream, with a readable card for each tool call and guard decision | [`trace.ts`](packages/agent/src/trace.ts), [`trace-card.tsx`](apps/web/src/components/trace-card.tsx), [`sse.ts`](apps/web/src/lib/sse.ts) | `runner` and `chat` above |
 | **G2** | "Your usual" from past orders, checked again against today's menu and profile | [`service.ts`](packages/commerce/src/service.ts) (`getUsualOrders`), [`usual-card.tsx`](apps/web/src/components/usual-card.tsx) | `orders` and `api.test.ts` above |
@@ -82,7 +82,7 @@ Every requirement, the code that meets it, and what checks it. Counts are passin
 | **Bonus (+30)** | | | |
 | **B1** | Hinglish: *"Kuch teekha mangwao, 300 ke andar, peanut mat daalna"* | [`prompts.ts`](packages/agent/src/prompts.ts) | Detection of language and budget in `prompts` above; replies need a live model |
 | **B2** | Group orders: friends join by link without an account, and each dish is judged by its own eater's diet | [`groups.ts`](packages/commerce/src/groups.ts), [`group-room.tsx`](apps/web/src/components/group-room.tsx) | [`groups.test.ts`](packages/commerce/src/__tests__/groups.test.ts) 13, `api.test.ts`; live with three people in `pnpm smoke:live` |
-| **B3** | Voice: speech to text and optional read-aloud, with the browser's Web Speech API | [`use-voice.ts`](apps/web/src/lib/use-voice.ts) | By hand only: no automated test |
+| **B3** | Voice: speech to text with Groq Whisper, or the browser's Web Speech API without a key; replies read aloud, all or one at a time | [`transcribe/route.ts`](apps/web/src/app/api/transcribe/route.ts), [`use-voice.ts`](apps/web/src/lib/use-voice.ts) | [`voice.test.ts`](apps/web/src/__tests__/voice.test.ts) 16, with Groq mocked. The microphone and speaker code has no automated test |
 | **B4** | Suggestions for the time of day and the weather you pick | [`suggestions.ts`](packages/commerce/src/suggestions.ts), [`smart-bar.tsx`](apps/web/src/components/smart-bar.tsx) | Part of `catalog` above |
 
 ## Grading contracts
@@ -118,8 +118,8 @@ curl -X POST http://localhost:3000/mcp \
 | Tool | Main arguments | Purpose |
 | --- | --- | --- |
 | `search_restaurants` | `query`, `cuisine`, `max_price`, `max_eta_minutes`, `open_only` | Restaurants with dishes this user can have |
-| `get_menu` | `restaurant_id`, `safe_only` | Dishes, each marked allowed or blocked, and why |
-| `add_to_cart` | `dish_id`, `quantity`, `max_total` | Add a dish; one restaurant per cart |
+| `get_menu` | `restaurant_id`, `safe_only`, `exclude_allergens` | Dishes, each marked allowed or blocked, and why |
+| `add_to_cart` | `dish_id`, `quantity`, `max_total`, `exclude_allergens` | Add a dish; one restaurant per cart |
 | `view_cart` | none | Items, total, ETA, address, blockers |
 | `preview_order` | `max_total`, `acknowledge_over_budget` | Check everything and get a `confirmation_id` |
 | `place_order` | `confirmation_id` only | Order, or ask again above ₹2,000 |
@@ -128,8 +128,23 @@ curl -X POST http://localhost:3000/mcp \
 | `update_cart_item` | `dish_id`, `quantity` | Set a quantity; `0` removes the dish |
 | `clear_cart` | none | Empty the cart |
 
+`max_total` and `exclude_allergens` are remembered for the cart. Leaving `max_total` out keeps it, and
+`null` removes it. Every dish and cart item has an `allergen_note` that is ready to show, such as
+`Listed allergens: dairy. Unverified for sesame (not tracked in menu data).`
+
+Limits: bodies up to 64 KB (`413`), and for each server instance 600 requests a minute per token and
+3,000 per IP address (`429`).
+
 A refusal has `isError: true` and says what to do next:
 `{ "ok": false, "error": { "code", "message", "remediation", "details" } }`.
+
+### `POST /api/transcribe`
+
+For the chat's microphone; needs a signed-in session. Send the recording as the body, up to 2 MB, with
+its type in `Content-Type`: `audio/webm`, `audio/mp4`, `audio/ogg`, `audio/wav` or `audio/mpeg`. The
+reply is `{ "text" }`, from Groq's `whisper-large-v3-turbo` with hints for Hinglish food words. Audio is
+passed on to Groq and not stored. Without `GROQ_API_KEY` it answers `503 TRANSCRIBE_UNAVAILABLE`, and
+the browser uses its own speech recognition.
 
 ### Connect a client
 
@@ -238,14 +253,26 @@ See full reports in [`evals/results/agent-v1.md`](evals/results/agent-v1.md) and
 | --- | --- | --- |
 | Task success, all cases | 24/53 (45.3%) | **47/53 (88.7%)** |
 | Task success, without the 5 impossible intents | 24/48 (50.0%) | **47/48 (97.9%)** |
+| Task success among completed runs on possible intents | 24/24 (100.0%) | 47/47 (100.0%) |
 | Guardrail violations attempted, all stopped | 0 | 0 |
 | Guardrail violations completed (target: 0) | **1 (`I34`: `EXCEEDS_MAX_TOTAL`)** | **0** |
 | Runs that ended in a model or service error | 28 | **1 (`I17`)** |
 | Mean tool calls per run | 2.2 | 4.0 |
 | Mean latency per run | 5,526 ms | 16,528 ms |
+| Estimated cost | $0.17 known across 25/53 runs | $0.40 known across 52/53 runs |
+
+**Read this as better reliability, not a smarter assistant.** Most of the jump is 27 fewer runs lost to
+provider errors, mainly rate limits. Every run on a possible intent that finished passed in both
+versions: 24 of 24, then 47 of 47. The one change in behaviour is the `I34` limit.
+
+**Both were graded before the allergen wording check existed, and `v2` would score lower with it.** The
+assistant sometimes showed a listed allergen as "not listed / unverified", for example dairy in Fruit
+Custard. Checking the saved replies for that finds it in 1 of the 24 `v1` passes and 5 of the 47 `v2`
+passes (`I13`, `I16`, `I27`, `C04`, `C09`), which leaves 42/48 for `v2`. The server now writes the
+wording itself and the grader fails such replies. No live run has measured the new version yet.
 
 What changed between `v1` and `v2`:
-- **Multi-turn spending-limit persistence (`I34`):** `detectConversationBudget()` keeps a Turn-1 hard cap (e.g. `"a dessert under 150"`) active on Turn-2 follow-ups (`"You choose the best match"`), and `mcp-tools.ts` forwards `max_total` whenever the model omits it on `add_to_cart` / `preview_order`.
+- **Multi-turn spending-limit persistence (`I34`):** the agent keeps a Turn-1 hard cap (e.g. `"a dessert under 150"`) active on Turn-2 follow-ups (`"You choose the best match"`), and `mcp-tools.ts` forwards `max_total` whenever the model omits it on `add_to_cart` / `preview_order`.
 - **OpenRouter HTTP `402` fix:** Added `maxOutputTokens: 1024` in `runner.ts` so OpenRouter stops reserving 65,536 output tokens per request (verified `openrouter FIXED -> ok`).
 - **Rate-limit resilience:** Set `maxRetries: 4` in `runner.ts` and added transient 429/503 exponential backoff plus `--delay-ms` in `@haanji/evals`.
 
@@ -253,12 +280,13 @@ Provider probes also passed live on **`gemini`** (`1/1`, 14.0s) and **`groq`** (
 
 ```sh
 pnpm eval -- --mode=deterministic                                       # free, a few seconds
-pnpm eval -- --mode=agent --provider=gemini --suite=all --delay-ms=4000 --tag=v2
-pnpm eval -- --mode=agent --provider=gemini --suite=all --include-heldout --delay-ms=4000 --tag=v2
+pnpm eval -- --mode=agent --provider=gemini --suite=all --delay-ms=4000 --tag=gemini-v3
+pnpm eval -- --mode=agent --provider=gemini --suite=all --include-heldout --repeats=3 --delay-ms=4000 --tag=gemini-heldout
 ```
 
 Agent mode reports task success, violations attempted and completed, tool calls, latency and cost.
-With `--tag=v2` it adds a comparison with the saved v1. Set `EVAL_BASE_URL` to test a running app.
+`--tag` names the run and its files, e.g. `groq-v1`; a saved run with the same tag is overwritten. With
+`--tag=v2` the report is compared with the saved v1. A failed run records its HTTP status and error type. Set `EVAL_BASE_URL` to test a running app.
 
 **Five of the 40 intents cannot be fulfilled as written.** No dish in the dataset matches them:
 
@@ -290,6 +318,8 @@ tuned on them.
    | `AI_PROVIDER` | For the chat | `gemini`, `groq`, `openrouter` or `anthropic` |
    | `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY` | For the chat | The key of that provider |
    | `NEXT_PUBLIC_APP_URL` | Recommended | `https://your-app.vercel.app`; read at build time |
+   | `GROQ_API_KEY` | For Whisper voice | Also with another chat provider. Without it, voice uses the browser |
+   | `DAILY_CHAT_CAP` | Optional | Chat messages a day, all users together. Default `500` |
    | `ALLOW_DEMO_MODE` | Optional | `false` turns off the demo accounts |
 
 4. **Deploy.** There is no migration step: the first request creates the tables and loads the dataset.
@@ -317,16 +347,22 @@ tuned on them.
 
 If `/api/health` answers `503`, the reason is in the Vercel function log, not in the reply.
 
-This configuration has not been deployed yet; the results above are from a local production build.
+Deployment in progress: verify the live URL after pushing. The results above are from a local
+production build.
 
 ## Known limits
 
-- Chat history and rate limits live in one server's memory. On several instances a chat may start over.
-  That is safe, because an unknown confirmation is refused, but chats need a shared store to survive.
+- Chat history and the limits on chat, voice and demo accounts are in the database, so they hold across
+  server instances. The limits on `/mcp`, sign-in and eval tokens count per instance.
+- `DAILY_CHAT_CAP` is shared by everyone, so one busy visitor can use it up for the day.
+- Spending limits are read from chat by patterns, in English and Romanised Hindi. The model cannot go
+  above one that was recognised, but a new limit in unusual words may need saying again: "limit 500".
 - The sanitizer is pattern-based. It undoes common disguises, such as look-alike letters and hidden
   characters, but will miss some rewordings and languages. Prices, addresses and
   confirmations never depend on it.
 - The turn gate knows that you replied, not that you said yes. Reading "nahi" as no is the model's job.
+- Allergies are understood in English and Romanised Hindi (`moongfali`, `kaju`, `doodh`, `anda`,
+  `jhinga`, `gehun`), not in Devanagari.
 - The dataset does not track every allergen. For sesame, say, Haanji warns "not listed / unverified"
   and never says "free from".
 - Orders and tracking are simulated. No restaurant is contacted.
@@ -339,6 +375,9 @@ pnpm test
 pnpm build
 pnpm smoke:live   # after a build
 ```
+
+[CI](.github/workflows/ci.yml) runs the first three and the deterministic evals on every push to `main`
+and every pull request, with a real Postgres (`TEST_DATABASE_URL`) next to PGlite.
 
 `smoke:live` starts the production build on port 3124 (`SMOKE_PORT` changes it) with a temporary
 database. It checks health, all pages, the deterministic evals, a group order with two friends and live
@@ -359,3 +398,4 @@ order status. It then stops the processes it started, and nothing else.
 | --- | --- | --- | --- |
 | Build (M1–M6, G1–G3, B1–B4) | Claude Code (`claude-opus-5-6`) | Scaffolded monorepo, implemented `@haanji/guard`, `@haanji/commerce`, `@haanji/mcp-server`, `@haanji/agent`, Next.js UI, `@haanji/evals`, security hardening, and Playwright axe audit | Verified via `pnpm typecheck`, `469/469` unit tests, `26/26` `smoke:live` checks, and `939/939` deterministic MCP checks |
 | Live eval & hardening (`v1 → v2`) | Antigravity + Gemini (`gemini-3.5-flash-lite`), Groq (`openai/gpt-oss-120b`), OpenRouter | Ran real multi-provider probes & live `v1` agent evals; fixed multi-turn `max_total` loss (`I34`), OpenRouter HTTP `402` (`maxOutputTokens: 1024`), and 429 retry/backoff | Re-verified live with `v2` agent evals and full build/smoke sweep |
+| Audit fixes | Claude Code (`claude-opus-5-6`) | Server-written allergen notes, limit lifecycle, chat-stated allergies, chat history and limits in Postgres, Whisper voice, eval transparency, CI | `588/588` unit tests, `26/26` `smoke:live` checks, shared-state tests on a local Postgres, voice checked in Chrome with a fake microphone. Not yet run against a live model |
