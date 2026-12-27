@@ -28,9 +28,10 @@ type Call = { name: string; args?: (results: Json[]) => object };
 type Part = Awaited<ReturnType<MockLanguageModelV4['doStream']>>['stream'] extends ReadableStream<infer P> ? P : never;
 
 /** One entry per model step: some text, or one tool call. */
-function scripted(steps: (string | Call)[]): AgentModel {
+function scripted(steps: (string | Call)[], provider = 'mock'): AgentModel {
   let next = 0;
   return new MockLanguageModelV4({
+    provider,
     doStream: async ({ prompt }) => {
       const step = steps[next++]!;
       const results = prompt.flatMap((m) =>
@@ -73,7 +74,7 @@ function scripted(steps: (string | Call)[]): AgentModel {
 async function say(
   message: string,
   steps: (string | Call)[],
-  options: { model?: AgentModel; deadline?: AbortSignal } = {},
+  options: { model?: AgentModel; fallbackModel?: AgentModel; deadline?: AbortSignal } = {},
 ): Promise<ChatEvent[]> {
   const events: ChatEvent[] = [];
   const turn = runChatTurn({
@@ -135,6 +136,38 @@ describe('runChatTurn', () => {
   });
 });
 
+describe('model failover', () => {
+  const limited = () =>
+    new MockLanguageModelV4({
+      provider: 'google.generative-ai',
+      doStream: async () => {
+        throw Object.assign(new Error('RESOURCE_EXHAUSTED for key AIza-secret'), { statusCode: 429 });
+      },
+    });
+
+  it('tells the browser once, without provider text, and keeps the badge in the history', async () => {
+    const events = await say('hello', [], {
+      model: limited(),
+      fallbackModel: scripted(['Haan ji?'], 'groq.chat'),
+    });
+    expect(events[0]).toEqual({ type: 'model_failover', from: 'gemini', to: 'groq', reason: 'rate_limited' });
+    expect(events.at(-1)).toMatchObject({
+      type: 'done',
+      result: { text: 'Haan ji?', provider: 'groq', failoverFrom: 'gemini' },
+    });
+    expect(JSON.stringify(events)).not.toContain('AIza');
+    const last = async () => (await getConversation(commerce, user.id)).display.at(-1)!;
+    expect((await last()).failover).toEqual({ from: 'gemini', to: 'groq' });
+
+    const next = await say('hello again', [], {
+      model: scripted(['Ji?'], 'google.generative-ai'),
+      fallbackModel: scripted([], 'groq.chat'),
+    });
+    expect(types(next)).not.toContain('model_failover');
+    expect(await last()).not.toHaveProperty('failover');
+  });
+});
+
 describe('a turn that runs out of time', () => {
   it('stops, says so, and saves what it had', async () => {
     const hangs = new MockLanguageModelV4({
@@ -176,6 +209,51 @@ describe('POST /api/chat', () => {
       vi.stubEnv(name, '');
     }
   };
+
+  it('fails over from the environment, and names the backup but no key', async () => {
+    withKey();
+    vi.stubEnv('AI_PROVIDER', 'gemini');
+    vi.stubEnv('GEMINI_API_KEY', 'AIza_test');
+    const groq = [
+      { choices: [{ index: 0, delta: { role: 'assistant', content: 'Haan ji?' } }] },
+      { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] },
+    ];
+    const hosts: string[] = [];
+    vi.stubGlobal('fetch', async (url: string | URL | Request) => {
+      const { host } = new URL(url instanceof Request ? url.url : url);
+      hosts.push(host);
+      return host === 'api.groq.com'
+        ? new Response([...groq.map((c) => JSON.stringify(c)), '[DONE]'].map((d) => `data: ${d}\n\n`).join(''), {
+            headers: { 'content-type': 'text/event-stream' },
+          })
+        : Response.json(
+            { error: { code: 429, message: 'Quota exceeded', status: 'RESOURCE_EXHAUSTED' } },
+            { status: 429, headers: { 'retry-after-ms': '1' } },
+          );
+    });
+    try {
+      const { browser } = await chatter();
+      const { ai } = (await browser.call(chat.GET)).body;
+      expect(ai).toMatchObject({ provider: 'gemini', fallbackProvider: 'groq' });
+      expect(JSON.stringify(ai)).not.toMatch(/AIza|gsk_/);
+
+      const request = new Request('http://localhost/api/chat', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          cookie: `${SESSION_COOKIE}=${browser.cookies.get(SESSION_COOKIE)}`,
+        },
+        body: JSON.stringify({ message: 'hi' }),
+      });
+      const stream = await (await chat.POST(request, { params: Promise.resolve({}) } as never)).text();
+      expect(stream).toContain('event: model_failover');
+      expect(stream).toContain('Haan ji?');
+      expect(stream).toContain('event: done');
+      expect(hosts).toEqual([...Array(3).fill('generativelanguage.googleapis.com'), 'api.groq.com']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 
   it('answers 409 while another instance is replying', async () => {
     withKey();

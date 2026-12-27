@@ -1,4 +1,4 @@
-import { resolveAgentConfig } from '@haanji/agent';
+import { resolveAgentConfig, resolveFallbackConfig } from '@haanji/agent';
 import { countCatalog } from '@haanji/commerce';
 import { getCommerce } from '@/lib/commerce';
 import { logUnexpected, route } from '@/lib/http';
@@ -12,7 +12,12 @@ export const dynamic = 'force-dynamic';
  */
 export const GET = route(async () => {
   const { configured, provider } = resolveAgentConfig();
-  const ai = { aiConfigured: configured, aiProvider: provider ?? null };
+  const fallbackProvider = resolveFallbackConfig()?.provider;
+  const ai = {
+    aiConfigured: configured,
+    aiProvider: provider ?? null,
+    ...(fallbackProvider ? { fallbackProvider } : {}),
+  };
   try {
     const { db, dbMode } = await getCommerce();
     const { restaurants, dishes } = await countCatalog(db);

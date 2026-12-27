@@ -80,6 +80,8 @@ memory. `POST /api/chat`:
    `409`. If the instance dies, the lease runs out by itself.
 3. Counts the message towards `DAILY_CHAT_CAP`.
 4. Runs the turn, and stops it after 100 seconds, before the platform's 120, so that it can be saved.
+   If the model is rate limited or down before any text or tool call, the backup (`AI_FALLBACK_PROVIDER`,
+   by default the first other provider with a key) runs that turn. Later errors never switch models.
 5. Saves the messages and ends the lease in one update, which works only for the current lease. A reply
    that lost its lease, or whose chat was cleared, changes nothing.
 

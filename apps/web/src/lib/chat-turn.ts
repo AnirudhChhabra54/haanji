@@ -6,7 +6,7 @@ import {
 } from '@haanji/agent';
 import { getTimeSlot, type CommerceService, type User, type Weather } from '@haanji/commerce';
 import { createHaanjiMcpServer } from '@haanji/mcp-server';
-import { saveTurn, type RunningConversation } from './chat-store';
+import { saveTurn, type ChatMessage, type RunningConversation } from './chat-store';
 import { toTraceView, type TraceView } from './trace-view';
 
 /** Browser events. As the agent's, but with compact traces and without the model's messages. */
@@ -25,7 +25,10 @@ export type ChatEvent =
     }
   | {
       type: 'done';
-      result: Pick<HaanjiTurnResult, 'text' | 'usage' | 'latencyMs' | 'estimatedCostUsd'>;
+      result: Pick<
+        HaanjiTurnResult,
+        'text' | 'usage' | 'latencyMs' | 'estimatedCostUsd' | 'provider' | 'failoverFrom'
+      >;
     };
 
 function previewEvent(result: Record<string, unknown>, stage: 'first' | 'second'): ChatEvent {
@@ -50,6 +53,8 @@ interface ChatTurnInput {
   deadline?: AbortSignal;
   /** Defaults to the model that the environment selects. */
   model?: AgentModel;
+  /** Takes over when `model` is rate limited or down. See `HaanjiTurnOptions`. */
+  fallbackModel?: AgentModel;
   onError?: (error: unknown) => void;
 }
 
@@ -61,10 +66,11 @@ interface ChatTurnInput {
  * are in the tools, so they are the same on both paths.
  */
 export async function* runChatTurn(input: ChatTurnInput): AsyncGenerator<ChatEvent, void> {
-  const { commerce, user, conversation, message, weather, signal, deadline, model, onError } = input;
+  const { commerce, user, conversation, message, weather, signal, deadline, onError } = input;
   const userMessage = { role: 'user' as const, content: message };
   const trace: TraceView[] = [];
   let text = '';
+  let failover: ChatMessage['failover'];
   let result: HaanjiTurnResult | undefined;
   let error = { code: 'ABORTED', message: 'This reply was stopped.' };
 
@@ -78,7 +84,8 @@ export async function* runChatTurn(input: ChatTurnInput): AsyncGenerator<ChatEve
       timeOfDay: getTimeSlot(new Date()),
       weatherHint: weather,
       abortSignal: deadline ? AbortSignal.any([signal, deadline]) : signal,
-      model,
+      model: input.model,
+      fallbackModel: input.fallbackModel,
       onError,
     });
     for await (const event of events) {
@@ -101,8 +108,11 @@ export async function* runChatTurn(input: ChatTurnInput): AsyncGenerator<ChatEve
           break;
         case 'done': {
           result = event.result;
-          const { usage, latencyMs, estimatedCostUsd } = result;
-          yield { type: 'done', result: { text: result.text, usage, latencyMs, estimatedCostUsd } };
+          const { usage, latencyMs, estimatedCostUsd, provider, failoverFrom } = result;
+          yield {
+            type: 'done',
+            result: { text: result.text, usage, latencyMs, estimatedCostUsd, provider, failoverFrom },
+          };
           break;
         }
         case 'error':
@@ -114,6 +124,10 @@ export async function* runChatTurn(input: ChatTurnInput): AsyncGenerator<ChatEve
                 }
               : { code: event.code, message: event.message };
           yield { type: 'error', ...error };
+          break;
+        case 'model_failover':
+          failover = { from: event.from, to: event.to };
+          yield event;
           break;
         case 'text_delta':
           text += event.text;
@@ -145,6 +159,7 @@ export async function* runChatTurn(input: ChatTurnInput): AsyncGenerator<ChatEve
           role: 'assistant',
           text: result?.text ?? text,
           trace,
+          ...(failover ? { failover } : {}),
           ...(result ? {} : { error }),
         },
       ],

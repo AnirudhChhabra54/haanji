@@ -1,4 +1,4 @@
-import { resolveAgentConfig } from '@haanji/agent';
+import { createAgentModelChain, resolveAgentConfig, resolveFallbackConfig } from '@haanji/agent';
 import { after } from 'next/server';
 import { z } from 'zod';
 import {
@@ -32,7 +32,7 @@ const SETUP = [
 function aiStatus() {
   const { configured, provider, modelId, missingKeyHint } = resolveAgentConfig();
   return configured
-    ? { configured, provider, modelId }
+    ? { configured, provider, modelId, fallbackProvider: resolveFallbackConfig()?.provider }
     : { configured, provider, hint: missingKeyHint, options: SETUP };
 }
 export type AiStatus = ReturnType<typeof aiStatus>;
@@ -110,8 +110,12 @@ export const POST = userRoute(async (user, request) => {
     request,
     async ({ send }, gone) => {
       try {
+        // Chosen again for every message, so each turn starts on the primary.
+        const [model, fallbackModel] = createAgentModelChain();
         const events = runChatTurn({
           ...input,
+          model,
+          fallbackModel,
           commerce,
           user,
           conversation,

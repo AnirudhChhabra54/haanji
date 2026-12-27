@@ -18,6 +18,8 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
   trace: TraceView[];
+  /** Provider names, when the backup model answered. */
+  failover?: { from: string; to: string };
   error?: { code: string; message: string };
 }
 

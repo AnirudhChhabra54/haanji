@@ -94,6 +94,8 @@ export function Chat({
     switch (event.type) {
       case 'text_delta':
         return editReply((m) => ({ ...m, text: m.text + event.text }));
+      case 'model_failover':
+        return editReply((m) => ({ ...m, failover: { from: event.from, to: event.to } }));
       case 'tool_start':
         return editReply((m) => ({
           ...m,
@@ -217,6 +219,11 @@ export function Chat({
               </li>
             ) : (
               <li key={m.id} className="max-w-2xl space-y-2">
+                {m.failover && (
+                  <p className="w-fit rounded bg-husk px-1.5 py-0.5 text-xs text-walnut">
+                    Switched to {m.failover.to}
+                  </p>
+                )}
                 {m.trace.length > 0 && (
                   <div className="space-y-1.5" aria-live="off">
                     {m.trace.map((t) => (
