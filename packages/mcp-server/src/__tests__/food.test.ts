@@ -260,3 +260,38 @@ describe('cart', () => {
     expect(codes(cart.warnings)).toContain('DIFFERENT_CITY');
   });
 });
+
+describe('max_total and exclude_allergens on add_to_cart', () => {
+  it('removes the cap on null, and keeps it when omitted', async () => {
+    const { ok, refused } = await h.newUser();
+    await ok('add_to_cart', { dish_id: 'D0001', max_total: 400 });
+    await refused('EXCEEDS_MAX_TOTAL', 'add_to_cart', { dish_id: 'D0001' });
+    expect((await ok('preview_order')).max_total).toBe(400);
+    expect((await ok('preview_order', { max_total: null })).max_total).toBeNull();
+  });
+
+  it('enforces an allergy stated in chat through to the order', async () => {
+    const { ok, refused } = await h.newUser();
+    await refused('ALLERGEN_CONFLICT', 'add_to_cart', { dish_id: 'D0454', exclude_allergens: ['moongfali'] });
+    const { dishes } = await ok('get_menu', { restaurant_id: 'R019', exclude_allergens: ['moongfali'] });
+    expect(dishes.some((d: Json) => d.allergens.includes('peanut'))).toBe(false);
+    await ok('add_to_cart', { dish_id: 'D0454' });
+    const cart = await ok('add_to_cart', { dish_id: 'D0451', exclude_allergens: ['peanut'] });
+    expect(cart.exclude_allergens).toEqual(['peanut']);
+    await refused('ALLERGEN_CONFLICT', 'preview_order');
+  });
+
+  it('gives every dish and cart item a ready-made allergen note', async () => {
+    const { ok } = await h.newUser({ allergens: ['sesame'] });
+    const { dishes } = await ok('get_menu', { restaurant_id: 'R019' });
+    for (const d of dishes) {
+      expect(d.allergen_note).toContain('Unverified for sesame (not tracked in menu data).');
+      for (const tag of d.allergens) {
+        expect(d.allergen_note.split('Unverified')[0]).toContain(tag.replaceAll('_', ' '));
+      }
+    }
+    const cart = await ok('add_to_cart', { dish_id: 'D0451' });
+    const shown = dishes.find((d: Json) => d.dish_id === 'D0451');
+    expect(cart.items[0].allergen_note).toBe(shown.allergen_note);
+  });
+});

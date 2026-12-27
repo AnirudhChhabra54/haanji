@@ -24,7 +24,7 @@ const REMEDIATION: Record<string, string> = {
   DIET_CONFLICT:
     'Choose another dish: call get_menu with safe_only: true. Diet blocks cannot be overridden.',
   ALLERGEN_CONFLICT:
-    'Choose another dish: call get_menu with safe_only: true. Allergen blocks cannot be overridden.',
+    'Choose another dish: call get_menu with safe_only: true, and with the same exclude_allergens if you sent any. Allergen blocks cannot be overridden.',
   CART_RESTAURANT_CONFLICT:
     'The cart was not changed. Ask the user whether to switch restaurants. If they agree, call clear_cart and then add_to_cart.',
   ITEM_NOT_IN_CART: 'Call view_cart for the dish_ids in the cart, or use add_to_cart.',
@@ -32,7 +32,7 @@ const REMEDIATION: Record<string, string> = {
   MISSING_ADDRESS:
     'The user must save a delivery address in their Haanji profile. No tool can set it.',
   EXCEEDS_MAX_TOTAL:
-    'Reduce quantities with update_cart_item or pick cheaper dishes (see details.alternatives when present). Raise max_total only if the user states a new limit.',
+    'Reduce quantities with update_cart_item or pick cheaper dishes (see details.alternatives when present). Raise or remove max_total only if the user says so.',
   OVER_PROFILE_BUDGET:
     'Ask the user whether going over their usual budget is fine. Only if they say yes, call preview_order again with acknowledge_over_budget: true.',
   CONFIRMATION_MISSING: PREVIEW_AGAIN,

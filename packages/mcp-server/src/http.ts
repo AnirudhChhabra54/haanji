@@ -18,7 +18,7 @@ const rpcError = (
   code: number,
   message: string,
   headers: Record<string, string> = {},
-) => Response.json({ jsonrpc: '2.0', error: { code, message }, id: null }, { status, headers });
+): Response => Response.json({ jsonrpc: '2.0', error: { code, message }, id: null }, { status, headers });
 
 const bearerToken = (request: Request): string | null =>
   /^Bearer +(\S+)$/i.exec(request.headers.get('authorization')?.trim() ?? '')?.[1] ?? null;
@@ -77,12 +77,23 @@ async function route(request: Request, commerce: CommerceService): Promise<Respo
   }
 }
 
+const withCors = (response: Response): Response => {
+  for (const [name, value] of Object.entries(CORS_HEADERS)) response.headers.set(name, value);
+  return response;
+};
+
+/** A JSON-RPC error for hosts that refuse a request before it gets here, e.g. by rate limit. */
+export const mcpErrorResponse = (
+  status: number,
+  code: number,
+  message: string,
+  headers?: Record<string, string>,
+): Response => withCors(rpcError(status, code, message, headers));
+
 /** Serve one stateless Streamable HTTP request. Works as a Next.js route handler for any method. */
 export async function handleMcpHttpRequest(
   request: Request,
   commerce: CommerceService,
 ): Promise<Response> {
-  const response = await route(request, commerce);
-  for (const [name, value] of Object.entries(CORS_HEADERS)) response.headers.set(name, value);
-  return response;
+  return withCors(await route(request, commerce));
 }

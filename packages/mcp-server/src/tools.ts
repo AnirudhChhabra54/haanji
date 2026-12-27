@@ -66,10 +66,13 @@ const id = (what: string) => z.string().trim().min(1).max(100).describe(what);
 const rupees = z.number().nonnegative();
 const spice = z.number().int().min(0).max(5);
 const maxTotal = rupees
+  .nullable()
   .optional()
   .describe(
-    'Hard spending cap in rupees for the whole cart. Pass it only when the user states a limit ("under 500"). It is remembered for this cart and never exceeded.',
+    'Hard spending cap in rupees for the whole cart. Pass it only when the user states a limit ("under 500"). It is remembered for this cart and never exceeded. Never the profile budget. null removes it: only when the user drops their limit.',
   );
+
+const excludeAllergens = z.array(z.string().max(60)).max(50).optional();
 
 const dishFilters = {
   query: z
@@ -124,11 +127,9 @@ Errors: VALIDATION_ERROR.`,
         .optional()
         .describe('Only dishes that can arrive within this many minutes.'),
       open_only: z.boolean().optional().describe('Leave out closed restaurants.'),
-      exclude_allergens: z
-        .array(z.string().max(60))
-        .max(50)
-        .optional()
-        .describe("Extra allergens to avoid. The user's saved allergies always apply."),
+      exclude_allergens: excludeAllergens.describe(
+        "Extra allergens to avoid. The user's saved allergies always apply.",
+      ),
       limit: z.number().int().min(1).max(50).default(20).describe('Maximum number of results.'),
     }),
     async run({ commerce, user }, args) {
@@ -157,13 +158,17 @@ Errors: VALIDATION_ERROR.`,
   get_menu: defineTool({
     title: 'Get menu',
     description: `List a restaurant's dishes with dish_id, price, spice level, allergens and whether this user can have each one.
-allowed_for_user: false means add_to_cart will refuse the dish; blocked_reason says why. A warning with code allergen_unverified means the allergen is not listed / unverified: pass that on, and never tell the user a dish is free from it.
+allowed_for_user: false means add_to_cart will refuse the dish; blocked_reason says why.
+allergen_note is ready to show: repeat it word for word. Listed allergens are facts, so never call them unverified, and never tell the user a dish is free from anything.
 Several dishes can share a name at different prices, so always refer to dish_id.
 Errors: RESTAURANT_NOT_FOUND, VALIDATION_ERROR.`,
     annotations: READ,
     schema: z.strictObject({
       restaurant_id: id('A restaurant_id from search_restaurants, e.g. "R001".'),
       ...dishFilters,
+      exclude_allergens: excludeAllergens.describe(
+        'Leave out dishes with these allergens too, for an allergy the user has just mentioned.',
+      ),
       safe_only: z
         .boolean()
         .optional()
@@ -177,6 +182,7 @@ Errors: RESTAURANT_NOT_FOUND, VALIDATION_ERROR.`,
         maxSpice: args.max_spice,
         vegOnly: args.veg_only,
         jainOnly: args.jain_only,
+        excludeAllergens: args.exclude_allergens,
         compatibleOnly: args.safe_only,
       });
       return {
@@ -190,7 +196,7 @@ Errors: RESTAURANT_NOT_FOUND, VALIDATION_ERROR.`,
   add_to_cart: defineTool({
     title: 'Add to cart',
     description: `Add a dish to the user's cart and return the cart. The quantity is added to any already there; use update_cart_item to set an exact quantity.
-The server checks opening status, diet, allergies and max_total. A refused add changes nothing. A cart holds one restaurant at a time.
+The server checks opening status, diet, allergies, exclude_allergens and max_total. A refused add changes nothing. A cart holds one restaurant at a time.
 Changing the cart cancels any earlier confirmation_id.
 Errors: DISH_NOT_FOUND, RESTAURANT_CLOSED, DIET_CONFLICT, ALLERGEN_CONFLICT, CART_RESTAURANT_CONFLICT (ask the user, then clear_cart), EXCEEDS_MAX_TOTAL, VALIDATION_ERROR.`,
     annotations: WRITE,
@@ -198,6 +204,9 @@ Errors: DISH_NOT_FOUND, RESTAURANT_CLOSED, DIET_CONFLICT, ALLERGEN_CONFLICT, CAR
       dish_id: id('A dish_id from get_menu, e.g. "D0001".'),
       quantity: z.number().int().min(1).max(MAX_QUANTITY).default(1).describe('Portions to add.'),
       max_total: maxTotal,
+      exclude_allergens: excludeAllergens.describe(
+        "Allergies the user mentioned that are not in their profile. Remembered for this cart and enforced on every dish, at preview and at ordering. The user's saved allergies always apply.",
+      ),
     }),
     run: async ({ commerce, user }, args) =>
       presentCart(
@@ -205,13 +214,14 @@ Errors: DISH_NOT_FOUND, RESTAURANT_CLOSED, DIET_CONFLICT, ALLERGEN_CONFLICT, CAR
           dishId: args.dish_id,
           quantity: args.quantity,
           maxTotal: args.max_total,
+          excludeAllergens: args.exclude_allergens,
         }),
       ),
   }),
 
   view_cart: defineTool({
     title: 'View cart',
-    description: `Return the cart: items with dish_id, unit_price, quantity and line_total, plus subtotal, total, eta_minutes, max_total and delivery_address. There are no extra fees, so total equals subtotal.
+    description: `Return the cart: items with dish_id, unit_price, quantity, line_total and allergen_note (show it word for word), plus subtotal, total, eta_minutes, max_total and delivery_address. There are no extra fees, so total equals subtotal.
 blockers lists problems that would stop preview_order.`,
     annotations: READ,
     schema: z.strictObject({}),

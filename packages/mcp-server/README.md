@@ -90,7 +90,8 @@ Results are JSON, both as text and as `structuredContent`. Success has `ok: true
 3. Over ₹2,000, `place_order` returns `second_confirmation_required` and a new `confirmation_id`,
    and orders nothing until it is called again with that one.
 
-`max_total` is a hard limit. The profile budget can be exceeded with
+`exclude_allergens` on `add_to_cart` adds allergies to the profile's for this cart. `max_total` is a hard
+limit; omit it to keep the cart's, or send `null` to remove it. The profile budget can be exceeded with
 `acknowledge_over_budget: true`. Unknown arguments are refused, so `place_order` cannot be given
 an address.
 
