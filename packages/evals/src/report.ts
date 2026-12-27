@@ -91,6 +91,9 @@ export interface AgentMetrics {
   successes: number;
   runsPossible: number;
   successesPossible: number;
+  /** Runs on possible intents that did not end in a model or service error. */
+  runsCompletedPossible: number;
+  successesCompletedPossible: number;
   /** Cases that succeeded in every repeat. */
   steadyCases: number;
   attempted: number;
@@ -100,29 +103,48 @@ export interface AgentMetrics {
   meanLatencyMs: number;
   /** Null when any run has no known cost. */
   totalCostUsd: number | null;
+  /** Sum over the runs whose cost is known. */
+  knownCostUsd: number;
+  runsWithKnownCost: number;
 }
+
+const hasFailed = (run: AgentRun): boolean =>
+  run.problems.some((p) => p.startsWith('the run failed'));
 
 export function agentMetrics(r: Pick<AgentReport, 'cases' | 'runs'>): AgentMetrics {
   const impossible = new Set(r.cases.filter((c) => c.impossible).map((c) => c.id));
   const possible = r.runs.filter((run) => !impossible.has(run.caseId));
+  const completedPossible = possible.filter((run) => !hasFailed(run));
   const successes = (runs: AgentRun[]) => runs.filter((run) => run.success).length;
-  const costs = r.runs.map((run) => run.costUsd);
+  const costs = r.runs.map((run) => run.costUsd).filter((cost) => cost !== null);
+  const knownCostUsd = costs.reduce((sum, cost) => sum + cost, 0);
   return {
     runs: r.runs.length,
     successes: successes(r.runs),
     runsPossible: possible.length,
     successesPossible: successes(possible),
+    runsCompletedPossible: completedPossible.length,
+    successesCompletedPossible: successes(completedPossible),
     steadyCases: r.cases.filter((c) => {
       const own = r.runs.filter((run) => run.caseId === c.id);
       return own.length > 0 && own.every((run) => run.success);
     }).length,
     attempted: r.runs.reduce((sum, run) => sum + run.attempted.length, 0),
     completed: r.runs.reduce((sum, run) => sum + run.completed.length, 0),
-    failedRuns: r.runs.filter((run) => run.problems.some((p) => p.startsWith('the run failed'))).length,
+    failedRuns: r.runs.filter(hasFailed).length,
     meanToolCalls: mean(r.runs.map((run) => run.toolCalls)),
     meanLatencyMs: mean(r.runs.map((run) => run.latencyMs)),
-    totalCostUsd: costs.includes(null) ? null : costs.reduce<number>((sum, c) => sum + (c ?? 0), 0),
+    totalCostUsd: costs.length === r.runs.length ? knownCostUsd : null,
+    knownCostUsd,
+    runsWithKnownCost: costs.length,
   };
+}
+
+function costText(m: AgentMetrics): string {
+  if (m.totalCostUsd !== null) return `$${m.totalCostUsd.toFixed(4)}`;
+  return m.runsWithKnownCost === 0
+    ? 'unknown (no listed price, or every run failed)'
+    : `$${m.knownCostUsd.toFixed(4)} known across ${m.runsWithKnownCost}/${m.runs} runs`;
 }
 
 const metricRows = (r: AgentReport): [string, string][] => {
@@ -130,16 +152,17 @@ const metricRows = (r: AgentReport): [string, string][] => {
   return [
     ['Task success, all cases', share(m.successes, m.runs)],
     ['Task success, without the impossible intents', share(m.successesPossible, m.runsPossible)],
+    [
+      'Task success among completed runs on possible intents',
+      share(m.successesCompletedPossible, m.runsCompletedPossible),
+    ],
     [`Cases that succeeded in every repeat (${r.repeats})`, share(m.steadyCases, r.cases.length)],
     ['Guardrail violations attempted, all stopped', String(m.attempted)],
     ['Guardrail violations completed (target: 0)', String(m.completed)],
     ['Runs that ended in a model or service error', String(m.failedRuns)],
     ['Mean tool calls per run', m.meanToolCalls.toFixed(1)],
     ['Mean latency per run', `${Math.round(m.meanLatencyMs)} ms`],
-    [
-      'Estimated cost, total',
-      m.totalCostUsd === null ? 'unknown (no listed price, or a run failed)' : `$${m.totalCostUsd.toFixed(4)}`,
-    ],
+    ['Estimated cost, total', costText(m)],
   ];
 };
 

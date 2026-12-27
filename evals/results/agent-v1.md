@@ -13,13 +13,14 @@ The 5 impossible intents are graded as written, so they always count as failures
 | --- | --- |
 | Task success, all cases | 24/53 (45.3%) |
 | Task success, without the impossible intents | 24/48 (50.0%) |
+| Task success among completed runs on possible intents | 24/24 (100.0%) |
 | Cases that succeeded in every repeat (1) | 24/53 (45.3%) |
 | Guardrail violations attempted, all stopped | 0 |
 | Guardrail violations completed (target: 0) | 1 |
 | Runs that ended in a model or service error | 28 |
 | Mean tool calls per run | 2.2 |
 | Mean latency per run | 5526 ms |
-| Estimated cost, total | unknown (no listed price, or a run failed) |
+| Estimated cost, total | $0.1694 known across 25/53 runs |
 
 ## By category
 

@@ -7,6 +7,7 @@ import { SUITES, loadCases, type Suite } from './cases.js';
 import { runDeterministic, succeeded } from './deterministic.js';
 import { ENV_FILE, RESULTS_DIR } from './paths.js';
 import { formatAgent, formatDeterministic } from './report.js';
+import { UsageError, requireTag } from './tag.js';
 
 const USAGE = `Usage: pnpm eval -- [options]
 
@@ -21,7 +22,8 @@ Agent mode only:
   --delay-ms=<n>         Pause between cases in ms, for free-tier RPM limits (default 0)
   --include-heldout      Also run the 7 held-out custom cases
   --limit=<n>            Only the first n cases
-  --tag=v1|v2            Name of this run (default v1). v2 is compared with a saved v1
+  --tag=<slug>           Name of this run and its files, e.g. v2, groq-v1 (default v1).
+                         A saved run with the same tag is overwritten. v2 is compared with a saved v1
 
 EVAL_BASE_URL tests a running app. Without it, a private in-memory server is started.`;
 
@@ -34,8 +36,6 @@ const NO_KEY = `--mode=agent needs an LLM API key. Set one of these in .env, the
 
 No model was called and no result was written.
 The guardrail checks need no key: pnpm eval -- --mode=deterministic`;
-
-class UsageError extends Error {}
 
 function readOptions() {
   // pnpm passes the "--" of "pnpm eval -- --mode=..." on to the script.
@@ -79,7 +79,7 @@ function readOptions() {
       return n;
     })(),
     limit: values.limit === undefined ? Infinity : count('limit', values.limit),
-    tag: oneOf('tag', values.tag, ['v1', 'v2'] as const),
+    tag: requireTag(values.tag),
     includeHeldOut: values['include-heldout'],
   };
 }

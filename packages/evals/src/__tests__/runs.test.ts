@@ -1,10 +1,11 @@
 import { simulateReadableStream } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { describe, expect, it } from 'vitest';
-import { runAgentEval, type AgentReport } from '../agent-eval.js';
+import { runAgentEval, safeErrorReason, type AgentReport } from '../agent-eval.js';
 import { loadCases } from '../cases.js';
 import { mismatch, runDeterministic, succeeded } from '../deterministic.js';
 import { agentMetrics, formatAgent, formatDeterministic } from '../report.js';
+import { requireTag } from '../tag.js';
 
 describe('deterministic mode', () => {
   it('passes every case against a private server', async () => {
@@ -127,7 +128,11 @@ describe('agent mode, with a scripted model', () => {
 
   it('records a model failure as a failed run', async () => {
     const report = await run('I04', []);
-    expect(report.runs[0]).toMatchObject({ success: false, costUsd: null });
+    expect(report.runs[0]).toMatchObject({
+      success: false,
+      costUsd: null,
+      errorReason: expect.stringMatching(/^\w+$/),
+    });
     expect(agentMetrics(report)).toMatchObject({ failedRuns: 1, totalCostUsd: null });
   });
 });
@@ -164,4 +169,40 @@ it('reports with and without the impossible intents, and compares v2 with v1', (
   });
   const markdown = formatAgent(report, { ...report, tag: 'v1', runs: report.runs.slice(1) });
   expect(markdown).toContain('| Task success, all cases | 0/3 (0.0%) | 1/4 (25.0%) |');
+
+  // One failed run must not hide the cost of the others, or count against the model's judgement.
+  report.runs[1] = { ...report.runs[1]!, problems: ['the run failed: MODEL_ERROR'], costUsd: null };
+  expect(agentMetrics(report)).toMatchObject({
+    totalCostUsd: null,
+    knownCostUsd: 0.003,
+    runsWithKnownCost: 3,
+    runsCompletedPossible: 1,
+    successesCompletedPossible: 1,
+  });
+  const partial = formatAgent(report);
+  expect(partial).toContain('| Estimated cost, total | $0.0030 known across 3/4 runs |');
+  expect(partial).toContain('| Task success among completed runs on possible intents | 1/1 (100.0%) |');
+});
+
+describe('safeErrorReason', () => {
+  const secret = 'https://x.test/?key=sk-secret';
+  const api = Object.assign(new Error(`401 for ${secret}`), { name: 'AI_APICallError', statusCode: 429, url: secret });
+
+  it('finds the status inside a retry error, and leaves out messages and URLs', () => {
+    const retry = Object.assign(new Error(secret), { name: 'AI_RetryError', lastError: api });
+    expect(safeErrorReason(retry)).toBe('HTTP 429 AI_APICallError');
+    expect(safeErrorReason(new Error('wrapped', { cause: api }))).toBe('HTTP 429 AI_APICallError');
+  });
+
+  it('copes with anything thrown', () => {
+    expect(safeErrorReason(secret)).toBe('UnknownError');
+    expect(safeErrorReason(Object.assign(new Error('x'), { name: secret }))).toBe('UnknownError');
+    expect(safeErrorReason(new TypeError(secret))).toBe('TypeError');
+  });
+});
+
+describe('--tag', () => {
+  it.each(['v1', 'v2', 'groq-v1', 'gemini-heldout'])('accepts %s', (tag) => expect(requireTag(tag)).toBe(tag));
+  it.each(['', '../v1', 'a/b', 'a.b', 'V1', '-v1', 'a--b', 'x'.repeat(41)])('refuses %j', (tag) =>
+    expect(() => requireTag(tag)).toThrow('--tag'));
 });

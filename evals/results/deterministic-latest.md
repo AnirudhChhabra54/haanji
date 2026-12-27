@@ -1,6 +1,6 @@
 # Haanji deterministic evals
 
-- Run: 2026-12-26T14:04:50.413Z, 4.2 s, 893 MCP tool calls, no LLM
+- Run: 2026-12-27T09:32:32.226Z, 4.4 s, 893 MCP tool calls, no LLM
 - Target: running server at http://127.0.0.1:3124
 
 **What this measures:** whether the server enforces its rules, called directly through

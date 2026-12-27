@@ -16,8 +16,10 @@ export interface AgentRun extends Grade {
   repeat: number;
   toolCalls: number;
   latencyMs: number;
-  /** Null when the model has no listed price. */
+  /** Null when the model has no listed price, or the run failed. */
   costUsd: number | null;
+  /** Why a failed run failed, e.g. `HTTP 429 AI_APICallError`. */
+  errorReason?: string;
   turns: { user: string; reply: string; tools: { name: string; args: unknown; code?: string }[] }[];
 }
 
@@ -79,9 +81,37 @@ async function sleep(ms: number): Promise<void> {
   if (ms > 0) await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** The error and what it wraps, outermost first. The AI SDK's RetryError keeps its cause in `lastError`. */
+function errorChain(error: unknown): object[] {
+  const chain: object[] = [];
+  let next = error;
+  while (typeof next === 'object' && next !== null && chain.length < 6) {
+    chain.push(next);
+    next = 'lastError' in next ? next.lastError : 'cause' in next ? next.cause : undefined;
+  }
+  return chain;
+}
+
+const httpStatus = (error: unknown): number | undefined =>
+  errorChain(error)
+    .map((e) => ('statusCode' in e ? Number(e.statusCode) : NaN))
+    .find((n) => Number.isInteger(n) && n >= 100 && n <= 599);
+
+/**
+ * The HTTP status and error class only. Messages, URLs and headers of provider errors can hold keys,
+ * and these reports are committed.
+ */
+export function safeErrorReason(error: unknown): string {
+  const status = httpStatus(error);
+  const inner = errorChain(error).at(-1);
+  const name = inner && 'name' in inner ? String(inner.name) : '';
+  return [status && `HTTP ${status}`, /^[A-Za-z]\w{0,39}$/.test(name) ? name : 'UnknownError']
+    .filter(Boolean)
+    .join(' ');
+}
+
 function isTransientError(cause: unknown): boolean {
-  const status =
-    cause && typeof cause === 'object' && 'statusCode' in cause ? Number(cause.statusCode) : NaN;
+  const status = httpStatus(cause);
   if (status === 429 || status === 502 || status === 503 || status === 504) return true;
   const msg = String(cause && typeof cause === 'object' && 'message' in cause ? cause.message : cause ?? '');
   return /\b(429|503|rate limit|quota|resource.?exhausted|overloaded|try again)\b/i.test(msg);
@@ -158,6 +188,7 @@ async function runOnce(
       } catch (error) {
         if (!(error instanceof HaanjiAgentError)) throw error;
         record.error = error.code;
+        record.errorReason = safeErrorReason(error.cause ?? error);
         costUsd = null;
         text = null;
       }
@@ -177,6 +208,7 @@ async function runOnce(
       toolCalls: record.turns.reduce((sum, t) => sum + t.trace.length, 0),
       latencyMs,
       costUsd,
+      ...(record.errorReason ? { errorReason: record.errorReason } : {}),
       turns: record.turns.map(({ user, reply, trace }) => ({
         user,
         reply,

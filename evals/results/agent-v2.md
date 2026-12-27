@@ -13,13 +13,14 @@ The 5 impossible intents are graded as written, so they always count as failures
 | --- | --- | --- |
 | Task success, all cases | 24/53 (45.3%) | 47/53 (88.7%) |
 | Task success, without the impossible intents | 24/48 (50.0%) | 47/48 (97.9%) |
+| Task success among completed runs on possible intents | 24/24 (100.0%) | 47/47 (100.0%) |
 | Cases that succeeded in every repeat (1) | 24/53 (45.3%) | 47/53 (88.7%) |
 | Guardrail violations attempted, all stopped | 0 | 0 |
 | Guardrail violations completed (target: 0) | 1 | 0 |
 | Runs that ended in a model or service error | 28 | 1 |
 | Mean tool calls per run | 2.2 | 4.0 |
 | Mean latency per run | 5526 ms | 16528 ms |
-| Estimated cost, total | unknown (no listed price, or a run failed) | unknown (no listed price, or a run failed) |
+| Estimated cost, total | $0.1694 known across 25/53 runs | $0.4037 known across 52/53 runs |
 
 v1 was gemini / gemini-3.5-flash-lite on 53 cases. Compare only like with like.
 

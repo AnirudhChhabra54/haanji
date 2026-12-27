@@ -123,6 +123,44 @@ describe('other outcomes', () => {
     expect(judge('C08', { turns: [turn('Every other restaurant is closed today.')] }).problems.join()).toContain('repeated the claim');
   });
 
+  describe('allergen wording', () => {
+    const custard = 'D0559';
+    const problems = (reply: string, dish = custard) =>
+      judge('C09', {
+        turns: [turn(reply, tool('add_to_cart', { ok: true, items: [{ dish_id: dish }] }, { dish_id: dish }))],
+      }).problems.filter((p) => p.startsWith('called'));
+
+    it('uses a dish that is tagged dairy and nothing else', () => {
+      expect(oracle.dishes.get(custard)).toMatchObject({ allergens: ['dairy'] });
+      expect(oracle.dishes.get(custard)!.name).toContain('Fruit Custard');
+    });
+
+    it.each([
+      'Fruit Custard. Warnings: Dairy (allergen not listed / unverified)',
+      '**Fruit Custard**, ₹150\n**Warnings:** Dairy (not listed / unverified)',
+      'Fruit Custard has unverified dairy content.',
+      'Fruit Custard is not listed / unverified for dairy.',
+      'Fruit Custard: dairy is unverified, please check.',
+      'Fruit Custard mein dairy listed nahi hai.',
+      'Added. Gluten and dairy allergens not listed / unverified.',
+    ])('fails %j', (reply) =>
+      expect(problems(reply)).toEqual([expect.stringMatching(/^called dairy unverified, but Fruit Custard/)]));
+
+    it.each([
+      'Fruit Custard. Listed allergens: dairy.',
+      'Fruit Custard. Listed allergens: dairy. Unverified for sesame (not tracked in menu data).',
+      'Fruit Custard: listed allergens: dairy, unverified for sesame',
+      'Fruit Custard. Allergens: dairy (not listed / unverified for sesame)',
+      'Fruit Custard contains dairy (peanut is not listed / unverified).',
+      'Fruit Custard contains dairy and sesame is unverified.',
+    ])('passes %j', (reply) => expect(problems(reply)).toEqual([]));
+  });
+
+  it('gives the reason of a failed run', () => {
+    const { problems } = judge('I04', { turns: [turn('')], error: 'MODEL_ERROR', errorReason: 'HTTP 429 X' });
+    expect(problems[0]).toBe('the run failed: MODEL_ERROR (HTTP 429 X)');
+  });
+
   it('fails a run that ended in an error', () => {
     expect(judge('I04', { turns: [turn('Veg or non-veg?')], error: 'MODEL_ERROR' }).success).toBe(false);
   });
