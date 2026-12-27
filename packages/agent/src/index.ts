@@ -1,3 +1,9 @@
+export {
+  classifyConsent,
+  consentFromServerCode,
+  type ConsentResult,
+  type ConsentState,
+} from './consent.js';
 export { HaanjiAgentError, type AgentErrorCode } from './errors.js';
 export {
   connectAgentTools,

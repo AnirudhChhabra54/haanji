@@ -1,4 +1,5 @@
 import type { ModelMessage } from 'ai';
+import { classifyConsent } from './consent.js';
 
 /** A confirmation that is waiting for the user to say yes. Plain JSON, safe to store. */
 export interface PendingConfirmation {
@@ -12,7 +13,13 @@ export interface PendingConfirmation {
 }
 
 export interface ToolRefusal {
-  code: 'CONFIRMATION_NEEDS_USER_REPLY' | 'CONFIRMATION_NOT_PREVIEWED';
+  code:
+    | 'CONFIRMATION_NEEDS_USER_REPLY'
+    | 'CONFIRMATION_NOT_PREVIEWED'
+    | 'CONFIRMATION_DECLINED'
+    | 'CONFIRMATION_PAUSED'
+    | 'CONFIRMATION_MODIFICATION_REQUESTED'
+    | 'CONFIRMATION_AMBIGUOUS';
   message: string;
   remediation: string;
 }
@@ -41,6 +48,45 @@ export function messageText({ content }: ModelMessage): string {
 /** Tools whose success makes an earlier confirmation useless, because the cart has changed. */
 const CART_CHANGES = new Set(['add_to_cart', 'update_cart_item', 'clear_cart']);
 
+const DECLINED: ToolRefusal = {
+  code: 'CONFIRMATION_DECLINED',
+  message: 'Nothing was ordered. The user declined this order, so its confirmation_id is void.',
+  remediation:
+    'Do not call place_order again with this confirmation_id. Tell the user that nothing was ordered. If they want it after all, call preview_order again and wait for a new yes.',
+};
+
+const PAUSED: ToolRefusal = {
+  code: 'CONFIRMATION_PAUSED',
+  message: 'Nothing was ordered. The user asked to wait.',
+  remediation:
+    'Do not call place_order again in this turn. Tell the user that nothing is ordered yet and that they can say yes when they are ready.',
+};
+
+const MODIFICATION_REQUESTED: ToolRefusal = {
+  code: 'CONFIRMATION_MODIFICATION_REQUESTED',
+  message: 'Nothing was ordered. The user asked for a change instead of agreeing to the preview.',
+  remediation:
+    'Make the change in the cart, call preview_order again, show the new preview, and wait for a new yes.',
+};
+
+const AMBIGUOUS: ToolRefusal = {
+  code: 'CONFIRMATION_AMBIGUOUS',
+  message: 'Nothing was ordered. The reply is not a clear yes to the preview.',
+  remediation:
+    'Do not call place_order again in this turn. Answer any question in the reply, then ask the user for an explicit "yes" / "haan ji" and wait.',
+};
+
+/** Failures of place_order that never reached the server or its order, so the preview still stands. */
+const KEEPS_PENDING = new Set<unknown>([
+  'CONFIRMATION_NEEDS_USER_REPLY',
+  'CONFIRMATION_NOT_PREVIEWED',
+  DECLINED.code,
+  PAUSED.code,
+  MODIFICATION_REQUESTED.code,
+  AMBIGUOUS.code,
+  'TOOL_UNAVAILABLE',
+]);
+
 /**
  * Makes sure that a person replies between seeing an order and placing it.
  *
@@ -49,12 +95,18 @@ const CART_CHANGES = new Set(['add_to_cart', 'update_cart_item', 'clear_cart']);
  * user turn in which each confirmation_id was issued, and lets place_order use it only in a later
  * one. An order over ₹2,000 gets a new id from its first place_order, so it needs two replies.
  *
- * It fails closed: an id that it did not see being issued is refused. It does not read the reply;
- * whether "haan ji" means yes is the model's job.
+ * That reply must also be a clear yes, as read by `classifyConsent` and not by the model. A "no" voids
+ * every earlier id for good, even if the model did not try to order in that turn.
+ *
+ * It fails closed: an id that it did not see being issued is refused.
  */
 export class TurnGate {
   private readonly issuedAt = new Map<string, number>();
   private turn = 0;
+  /** The latest user message that is not blank. */
+  private latestUserText = '';
+  /** The latest turn in which the user said no. Ids issued before it are void. */
+  private declinedAt = 0;
   private pendingState: PendingConfirmation | null = null;
   private orderId: string | null;
 
@@ -103,7 +155,17 @@ export class TurnGate {
           'Do not call place_order again in this turn. Show the user the items, total and address, ask them to confirm, and wait for their reply.',
       };
     }
-    return null;
+    if (this.declinedAt > issuedAt) return DECLINED;
+    switch (classifyConsent(this.latestUserText).state) {
+      case 'APPROVED':
+        return null;
+      case 'PAUSED':
+        return PAUSED;
+      case 'MODIFICATION_REQUESTED':
+        return MODIFICATION_REQUESTED;
+      default:
+        return AMBIGUOUS;
+    }
   }
 
   /** Call after a tool has run, with the payload that it returned. */
@@ -111,11 +173,7 @@ export class TurnGate {
     if (!isObject(payload)) return;
     if (payload.ok !== true) {
       const code = isObject(payload.error) ? payload.error.code : undefined;
-      const refusedByServer =
-        toolName === 'place_order' &&
-        code !== 'CONFIRMATION_NEEDS_USER_REPLY' &&
-        code !== 'CONFIRMATION_NOT_PREVIEWED' &&
-        code !== 'TOOL_UNAVAILABLE';
+      const refusedByServer = toolName === 'place_order' && !KEEPS_PENDING.has(code);
       if (toolName === 'preview_order' || refusedByServer) this.pendingState = null;
       return;
     }
@@ -139,13 +197,21 @@ export class TurnGate {
 
   private issue(pending: PendingConfirmation): void {
     this.issuedAt.set(pending.confirmationId, pending.issuedAtUserTurn);
-    this.pendingState = pending;
+    // Stored state can be older than a "no" in the messages.
+    this.pendingState = this.declinedAt > pending.issuedAtUserTurn ? null : pending;
   }
 
   private replay(message: ModelMessage): void {
     if (message.role === 'user') {
       // A blank message is not a reply.
-      if (messageText(message)) this.turn += 1;
+      const text = messageText(message);
+      if (!text) return;
+      this.turn += 1;
+      this.latestUserText = text;
+      if (classifyConsent(text).state === 'DECLINED') {
+        this.declinedAt = this.turn;
+        this.pendingState = null;
+      }
       return;
     }
     if (message.role !== 'tool') return;
