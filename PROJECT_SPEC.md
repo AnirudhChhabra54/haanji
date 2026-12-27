@@ -1,6 +1,6 @@
 # Haanji — Master Architecture & Implementation Spec
 
-> **One source of truth** for all Claude Code build sessions in `/Users/anirudhchhabra/Downloads/Haanji`.
+> Implementation notes for the Haanji repository.
 > Read this file completely before modifying code.
 
 ## Product Story & Naming

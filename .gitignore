@@ -16,3 +16,12 @@ coverage/
 # Written again by every `next dev`.
 apps/web/AGENTS.md
 .neon
+
+# Keep provider credentials and local MCP tokens out of Git.
+.env.*
+!.env.example
+.cursor/mcp.json
+.mcp.json
+*.pem
+*.p12
+*.key

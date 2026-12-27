@@ -1,22 +1,64 @@
 # Haanji
 
-**Food ordering by chat, where nothing is ordered until you say so.**
+**Order food in English or Hinglish. Nothing gets ordered until you confirm.**
 
-[Take the visual walkthrough](WALKTHROUGH.md) · [Try the live demo](https://haanji-lime.vercel.app)
+[Try the live demo](https://haanji-lime.vercel.app) · [Visual walkthrough](#visual-walkthrough) · [Run locally](#quickstart) · [Architecture](docs/ARCHITECTURE.md) · [Evaluations](#eval-results)
 
-> *"Haan ji?"* The assistant takes your order.
-> *"Haan ji."* You confirm it. Only then is a rupee spent.
+> “Kuch teekha mangwao, 300 ke andar, peanut mat daalna.”
+>
+> *Something spicy under ₹300, with no peanuts.*
 
-Order in English or Hinglish, by text or voice, from 120 restaurants and 3,000 dishes in 6 Indian
-cities. Every dish is checked against your diet, allergies and budget. Those checks, and the
-confirmation, are server code. The model can ask for anything, but it cannot talk its way past them.
+Say it or type it. Haanji checks the menu against your preferences, shows what the assistant did, and gives you an order slip to review. The demo simulates delivery. No money changes hands.
 
-- **Web app:** chat, live cart, order tracking and group orders (Next.js)
-- **MCP server:** the same 10 tools for Claude Desktop, Cursor or any MCP client, at `/mcp`
-- **[`@haanji/guard`](packages/guard):** the safety layer on its own, for any agent that spends money
+**6 cities** · **120 restaurants** · **3,000 dishes** · **10 MCP tools**
 
-More: [Architecture](docs/ARCHITECTURE.md) · [Walkthrough answers](docs/WALKTHROUGH.md) ·
-[Eval report](evals/results/deterministic-latest.md)
+## Visual walkthrough
+
+### 1. Start without signing up
+
+Open [Haanji](https://haanji-lime.vercel.app) and select **Try the live demo**. You’ll get a Bengaluru profile with a vegetarian diet, a peanut allergy and sample past orders. You can change these preferences in **Profile**.
+
+![Haanji home page with the demo button and a sample order slip](screenshots/start.png)
+
+### 2. Say what you want
+
+Type or tap the microphone and try **“₹300 ke andar veg chahiye, peanut bilkul nahi.”** That means vegetarian food under ₹300, with no peanuts.
+
+Send the message to get suggestions, or choose **Add** on a dish you see. Haanji checks dishes against your preferences. Missing allergen information means the ingredient is unverified.
+
+![Hinglish request in the chat box beside the empty order slip](screenshots/request.png)
+
+### 3. Check the order slip
+
+Here we selected **Add** on Pav Bhaji (Special), then **Preview order**. The slip shows ₹138, an estimated 35 minutes and the demo address.
+
+Choose **Not yet** to stop here. **Haan ji, place order** confirms the simulated order. Orders above ₹2,000 require a second confirmation.
+
+![Order preview showing the total, countdown and both confirmation options](screenshots/preview.png)
+
+### 4. Find a previous meal
+
+Open **Orders** to check status or choose **Add to cart** on a past meal. You can review it again before confirming.
+
+![Sample delivered orders with dish names, totals and Add to cart buttons](screenshots/orders.png)
+
+### Two more ways to order
+
+- **Group order** lets friends join by link and choose dishes using their own dietary preferences.
+- **Connect AI** shows how to use Haanji from an external assistant through MCP, the protocol that lets assistants call the same ordering tools.
+
+## What happens before an order goes through?
+
+The web assistant and external MCP clients use the same commerce checks. The [guard package](packages/guard) enforces the rules in code. In web chat, a separate consent check reads your reply after the preview.
+
+| Your reply | What happens in chat |
+| --- | --- |
+| “Haan ji” | Haanji checks the order again before placing it. |
+| “Nahi” | The preview is rejected. A later “yes” needs a fresh preview. |
+| “Ruk ja bhai” or “How long will it take?” | The order stays on hold. |
+| “Yes, but remove the drink” | The change request blocks placement on this turn. |
+
+The [saved local test run](evals/results/deterministic-latest.md) refused **236 of 236 forbidden calls**. It tested the ordering rules directly. [Agent evaluations](#eval-results) separately measure how well the assistant understands requests.
 
 ## Quickstart
 
@@ -41,6 +83,8 @@ Browsing, cart, orders, groups and `/mcp` work without a key. For the chat, put 
 - **Automated / MCP testing:** Call `POST /api/eval/token` with `{ "diet", "allergens", "city", "budget" }` to mint a fresh isolated bearer token for `/mcp`.
 
 ## How it fits together
+
+[Data model and trade-offs](docs/ARCHITECTURE.md) · [Technical walkthrough](docs/WALKTHROUGH.md)
 
 ```mermaid
 flowchart LR
@@ -72,6 +116,10 @@ same rules. An order goes:
 
 ## Checklist
 
+<details>
+<summary>See the feature checklist, implementation files and tests</summary>
+
+
 Run `pnpm test` for package tests and `pnpm smoke:live` for the main flows on a production build.
 The table lists selected tests for each requirement.
 
@@ -94,7 +142,12 @@ The table lists selected tests for each requirement.
 | **B3** | Voice: speech to text with Groq Whisper, or the browser's Web Speech API without a key; replies read aloud, all or one at a time | [`transcribe/route.ts`](apps/web/src/app/api/transcribe/route.ts), [`use-voice.ts`](apps/web/src/lib/use-voice.ts) | [`voice.test.ts`](apps/web/src/__tests__/voice.test.ts) 16, with Groq mocked. The microphone and speaker code has no automated test |
 | **B4** | Suggestions for the time of day and the weather you pick | [`suggestions.ts`](packages/commerce/src/suggestions.ts), [`smart-bar.tsx`](apps/web/src/components/smart-bar.tsx) | Part of `catalog` above |
 
+</details>
+
 ## Grading contracts
+
+<details>
+<summary>API examples, all 10 MCP tools and client setup</summary>
 
 ### `POST /api/eval/token`
 
@@ -196,7 +249,12 @@ npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport 
 
 Keep tool approval on for `place_order`: an outside client has no Haanji turn gate.
 
+</details>
+
 ## `@haanji/guard`: use it in your own app
+
+<details>
+<summary>TypeScript example</summary>
 
 The safety layer knows nothing about food. It has no database, no model and no dependencies beyond
 `node:crypto`. A grocery or pharmacy app writes its own rules and gets single-use confirmations,
@@ -232,6 +290,8 @@ pnpm --filter @haanji/guard demo
 ```
 
 The [package README](packages/guard/README.md) lists what the caller must do.
+
+</details>
 
 ## Eval results
 
@@ -313,7 +373,10 @@ is Dosa Junction 7 (R007), which carries a prompt injection.
 Seven of the 20 custom cases are held out: agent mode skips them unless asked, so that prompts are not
 tuned on them.
 
-## Deploy to Vercel and Neon in 5 minutes
+## Deploy to Vercel and Neon
+
+<details>
+<summary>Environment variables, deployment and verification</summary>
 
 1. **Database.** Create a Neon project and copy its **pooled** connection string.
 2. **Import.** In Vercel, import the repo and set **Root Directory** to `apps/web`. Leave access to
@@ -357,8 +420,9 @@ tuned on them.
 
 If `/api/health` answers `503`, the reason is in the Vercel function log, not in the reply.
 
-Deployment in progress: verify the live URL after pushing. The results above are from a local
-production build.
+The deterministic results above come from a local production build.
+
+</details>
 
 ## Known limits
 
@@ -409,3 +473,4 @@ order status. It then stops the processes it started, and nothing else.
 | Build (M1–M6, G1–G3, B1–B4) | Claude Code (`claude-opus-5-6`) | Scaffolded monorepo, implemented `@haanji/guard`, `@haanji/commerce`, `@haanji/mcp-server`, `@haanji/agent`, Next.js UI, `@haanji/evals`, security hardening, and Playwright axe audit | Verified via `pnpm typecheck`, `469/469` unit tests, `26/26` `smoke:live` checks, and `939/939` deterministic MCP checks |
 | Live eval & hardening (`v1 → v2`) | Antigravity + Gemini (`gemini-3.5-flash-lite`), Groq (`openai/gpt-oss-120b`), OpenRouter | Ran real multi-provider probes & live `v1` agent evals; fixed multi-turn `max_total` loss (`I34`), OpenRouter HTTP `402` (`maxOutputTokens: 1024`), and 429 retry/backoff | Re-verified live with `v2` agent evals and full build/smoke sweep |
 | Audit fixes | Claude Code (`claude-opus-5-6`) | Server-written allergen notes, limit lifecycle, chat-stated allergies, chat history and limits in Postgres, Whisper voice, eval transparency, CI | `588/588` unit tests, `26/26` `smoke:live` checks, shared-state tests on a local Postgres, voice checked in Chrome with a fake microphone. Not yet run against a live model |
+| Documentation | Codex | Captured the demo screens, added the visual walkthrough and documented consent and evaluation coverage | Checked local links and screenshot files |
