@@ -16,6 +16,9 @@ adds the one check that needs the conversation: the turn gate.
 Without `AI_PROVIDER`, the first row with a key is used. `AI_MODEL` overrides the default model.
 `resolveAgentConfig()` says what is selected, or which key is missing, and never returns a key.
 
+`createAgentModelChain()` returns that model and its backup: `AI_FALLBACK_PROVIDER`, or the first other
+row with a key; `none` turns it off. Pass the backup to a turn as `fallbackModel`.
+
 Prices for `estimateCostUsd` are in `src/providers.ts`, with sources and the date they were checked.
 A model that is not listed there costs `null`, not zero.
 
@@ -26,7 +29,7 @@ const result = await runHaanjiTurn({ messages, userProfile, mcpUrl, bearerToken 
 messages.push(...result.responseMessages);
 ```
 
-`streamHaanjiTurn` takes the same options and yields `text_delta`, `tool_start`, `tool_end`,
+`streamHaanjiTurn` takes the same options and yields `model_failover`, `text_delta`, `tool_start`, `tool_end`,
 `guard_block`, `preview_ready`, `order_placed`, and finally `done` or `error`.
 
 ## The turn gate

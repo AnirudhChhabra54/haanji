@@ -11,8 +11,11 @@ import {
 import {
   createAgentModel,
   estimateCostUsd,
+  failoverReason,
   providerOf,
   type AgentModel,
+  type AgentProvider,
+  type FailoverReason,
   type TokenUsage,
 } from './providers.js';
 import { TraceCollector, failure, type ToolEvent, type ToolTraceEntry } from './trace.js';
@@ -21,6 +24,8 @@ import { TurnGate, isObject, messageText, type PendingConfirmation } from './tur
 const DEFAULT_MAX_STEPS = 12;
 const DEFAULT_MAX_OUTPUT_TOKENS = 1024;
 const DEFAULT_MAX_RETRIES = 4;
+/** With a backup: about 6 seconds of waiting instead of 30 before it takes over. */
+const MAX_RETRIES_BEFORE_FAILOVER = 2;
 
 interface TurnOptions {
   /**
@@ -36,6 +41,11 @@ interface TurnOptions {
   lastOrderId?: string | null;
   /** Defaults to the model selected by the environment. */
   model?: AgentModel;
+  /**
+   * Finishes the turn if `model` is rate limited, overloaded or timed out before it has said anything
+   * or called a tool. Later failures end the turn, so that no tool runs twice.
+   */
+  fallbackModel?: AgentModel;
   /** Model calls allowed in this turn. */
   maxSteps?: number;
   weatherHint?: string;
@@ -63,6 +73,11 @@ export interface HaanjiTurnResult {
   /** Summed over all model calls of the turn. */
   usage: TokenUsage;
   latencyMs: number;
+  /** The model that answered. `provider` is missing for a model that is not one of `PROVIDERS`. */
+  provider?: AgentProvider;
+  modelId?: string;
+  /** The primary provider, only when the backup answered instead. */
+  failoverFrom?: AgentProvider;
   /** Null when the model has no listed price or did not report its usage. */
   estimatedCostUsd: number | null;
   /** Set while a preview is waiting for the user's yes. Pass it to the next turn. */
@@ -80,6 +95,8 @@ export interface HaanjiTurnResult {
 export type HaanjiEvent =
   | { type: 'text_delta'; text: string }
   | ToolEvent
+  /** The backup model took over. Comes before any text or tool call. */
+  | { type: 'model_failover'; from: string; to: string; reason: FailoverReason }
   | { type: 'done'; result: HaanjiTurnResult }
   /** The turn failed. Tools may already have run, so an order may exist: see earlier events. */
   | { type: 'error'; code: HaanjiAgentError['code']; message: string };
@@ -164,6 +181,8 @@ function addUsage(total: TokenUsage, step: TokenUsage): TokenUsage {
   };
 }
 
+const nameOf = (model: AgentModel): string => providerOf(model) ?? model.provider;
+
 const toTokenUsage = (usage: LanguageModelUsage): TokenUsage => ({
   inputTokens: usage.inputTokens,
   outputTokens: usage.outputTokens,
@@ -180,7 +199,8 @@ async function executeTurn(
   const startedAt = performance.now();
   const { messages, maxSteps = DEFAULT_MAX_STEPS } = options;
   const userText = validate(messages);
-  const model = options.model ?? createAgentModel();
+  const { fallbackModel } = options;
+  let activeModel = options.model ?? createAgentModel();
   const gate = new TurnGate(options);
   const trace = new TraceCollector(emit);
 
@@ -201,66 +221,92 @@ async function executeTurn(
       ? await createAgentToolsFromMcpServer(options.mcpServer, wiring)
       : await connectAgentTools(options, wiring);
 
-    const response = streamText({
-      model,
-      instructions: buildSystemPrompt({
-        ...options,
-        userText,
-        userMessages,
-        pendingConfirmation: gate.pending,
-        lastOrderId: gate.lastOrderId,
-      }),
-      messages,
-      tools: agentTools.tools,
-      // Keeps OpenRouter from reserving 65k output tokens (HTTP 402 on low balances).
-      maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
-      // Ride out transient free-tier 429 bursts without failing the turn.
-      maxRetries: DEFAULT_MAX_RETRIES,
-      // Cart changes must happen in the order that the model asked for them.
-      toolCallConcurrency: 1,
-      stopWhen: isStepCount(maxSteps),
-      abortSignal: signal,
-      // Errors arrive as stream parts. The default handler would also print them.
-      onError: () => {},
+    const { tools } = agentTools;
+    const instructions = buildSystemPrompt({
+      ...options,
+      userText,
+      userMessages,
+      pendingConfirmation: gate.pending,
+      lastOrderId: gate.lastOrderId,
     });
-
-    let needsBreak = false;
     let truncated = false;
-    for await (const part of response.stream) {
-      switch (part.type) {
-        case 'text-start':
-          needsBreak = text !== '';
-          break;
-        case 'text-delta':
-          if (!part.text) break;
-          if (needsBreak) say('\n\n');
-          needsBreak = false;
-          say(part.text);
-          break;
-        case 'tool-error':
-          // An unknown tool or unreadable arguments: the call never reached a tool.
-          if (!trace.entries.some(({ id }) => id === part.toolCallId)) {
-            await trace.record(part.toolCallId, part.toolName, part.input, async () =>
-              failure('INVALID_TOOL_CALL', 'The tool call was malformed.', 'Correct the call.'),
-            );
+    let toolCalled = false;
+
+    /** Runs the whole model loop on `activeModel`. */
+    const runModel = async (maxRetries: number) => {
+      const response = streamText({
+        model: activeModel,
+        instructions,
+        messages,
+        tools,
+        // Keeps OpenRouter from reserving 65k output tokens (HTTP 402 on low balances).
+        maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
+        // Ride out transient free-tier 429 bursts without failing the turn.
+        maxRetries,
+        // Cart changes must happen in the order that the model asked for them.
+        toolCallConcurrency: 1,
+        stopWhen: isStepCount(maxSteps),
+        abortSignal: signal,
+        // Errors arrive as stream parts. The default handler would also print them.
+        onError: () => {},
+      });
+
+      let needsBreak = false;
+      for await (const part of response.stream) {
+        switch (part.type) {
+          case 'text-start':
+            needsBreak = text !== '';
+            break;
+          case 'text-delta':
+            if (!part.text) break;
+            if (needsBreak) say('\n\n');
+            needsBreak = false;
+            say(part.text);
+            break;
+          case 'tool-call':
+            toolCalled = true;
+            break;
+          case 'tool-error':
+            // An unknown tool or unreadable arguments: the call never reached a tool.
+            if (!trace.entries.some(({ id }) => id === part.toolCallId)) {
+              await trace.record(part.toolCallId, part.toolName, part.input, async () =>
+                failure('INVALID_TOOL_CALL', 'The tool call was malformed.', 'Correct the call.'),
+              );
+            }
+            break;
+          case 'finish-step': {
+            truncated = part.finishReason === 'length';
+            const step = toTokenUsage(part.usage);
+            const stepCost = estimateCostUsd(providerOf(activeModel), activeModel.modelId, step);
+            usage = addUsage(usage, step);
+            cost = cost === null || stepCost === null ? null : cost + stepCost;
+            break;
           }
-          break;
-        case 'finish-step': {
-          truncated = part.finishReason === 'length';
-          const step = toTokenUsage(part.usage);
-          const stepCost = estimateCostUsd(providerOf(model), model.modelId, step);
-          usage = addUsage(usage, step);
-          cost = cost === null || stepCost === null ? null : cost + stepCost;
-          break;
+          case 'error':
+            throw part.error;
+          case 'abort':
+            throw new HaanjiAgentError('ABORTED', 'This reply was stopped.');
         }
-        case 'error':
-          throw part.error;
-        case 'abort':
-          throw new HaanjiAgentError('ABORTED', 'This reply was stopped.');
       }
+      return response.responseMessages;
+    };
+
+    let failoverFrom: AgentProvider | undefined;
+    let answer: Awaited<ReturnType<typeof runModel>>;
+    try {
+      answer = await runModel(fallbackModel ? MAX_RETRIES_BEFORE_FAILOVER : DEFAULT_MAX_RETRIES);
+    } catch (cause) {
+      const reason = failoverReason(cause);
+      // Starting over is safe only while the user has seen nothing and no tool can have run.
+      const untouched = text === '' && !toolCalled && !trace.started;
+      if (!fallbackModel || !reason || !untouched || signal.aborted) throw cause;
+      failoverFrom = providerOf(activeModel);
+      emit({ type: 'model_failover', from: nameOf(activeModel), to: nameOf(fallbackModel), reason });
+      activeModel = fallbackModel;
+      answer = await runModel(DEFAULT_MAX_RETRIES);
     }
 
-    const responseMessages: ModelMessage[] = [...(await response.responseMessages)];
+    const responseMessages: ModelMessage[] = [...answer];
     if (!text) {
       const placed = trace.entries.some(({ result }) => result.status === 'placed');
       say(
@@ -272,12 +318,16 @@ async function executeTurn(
     }
     if (truncated) say(`\n\n${CUT_SHORT}`);
     const { pending, lastOrderId } = gate;
+    const provider = providerOf(activeModel);
     return {
       text,
       toolTrace: trace.entries,
       usage,
       latencyMs: Math.round(performance.now() - startedAt),
       estimatedCostUsd: cost,
+      ...(provider ? { provider } : {}),
+      modelId: activeModel.modelId,
+      ...(failoverFrom ? { failoverFrom } : {}),
       ...(pending ? { pendingConfirmation: pending } : {}),
       ...(pending?.stage === 'second' ? { requiresSecondConfirmation: true } : {}),
       ...(truncated ? { truncated } : {}),

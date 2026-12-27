@@ -79,7 +79,10 @@ function guardOutcome(result: Record<string, unknown>) {
 
 /** Records every tool call and reports it live. */
 export class TraceCollector {
+  /** Finished calls. */
   readonly entries: ToolTraceEntry[] = [];
+  /** True from the start of the first call, before it has an entry. */
+  started = false;
 
   constructor(private readonly emit: (event: ToolEvent) => void = () => {}) {}
 
@@ -90,6 +93,7 @@ export class TraceCollector {
     args: unknown,
     run: () => Promise<Record<string, unknown>>,
   ): Promise<Record<string, unknown>> {
+    this.started = true;
     const timestamp = new Date().toISOString();
     const startedAt = performance.now();
     this.emit({ type: 'tool_start', id, toolName, args, timestamp });

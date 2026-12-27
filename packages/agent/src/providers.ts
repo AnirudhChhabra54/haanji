@@ -2,7 +2,7 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogle } from '@ai-sdk/google';
 import { createGroq } from '@ai-sdk/groq';
 import { createOpenAI } from '@ai-sdk/openai';
-import type { LanguageModel } from 'ai';
+import { RetryError, type LanguageModel } from 'ai';
 import { HaanjiAgentError } from './errors.js';
 
 /** In auto-detection order. */
@@ -100,6 +100,73 @@ export function createAgentModel(env: Env = process.env): AgentModel {
   }
   return SPECS[provider].create(findKey(env, provider)!, modelId);
 }
+
+/**
+ * The backup for `resolveAgentConfig`'s provider, or null. `AI_FALLBACK_PROVIDER` names it, and `none`
+ * turns it off. When that is empty, it is the first other provider with a key. It always uses its own
+ * default model, because `AI_MODEL` belongs to the primary. Safe to send to a browser.
+ */
+export function resolveFallbackConfig(env: Env = process.env): AgentConfig | null {
+  const primary = resolveAgentConfig(env);
+  if (!primary.configured) return null;
+  const requested = read(env, 'AI_FALLBACK_PROVIDER')?.toLowerCase();
+  const provider = PROVIDERS.find(
+    (name) =>
+      name !== primary.provider && (!requested || name === requested) && findKey(env, name),
+  );
+  return provider
+    ? { configured: true, provider, modelId: SPECS[provider].defaultModel }
+    : null;
+}
+
+/** The primary model, then its backup if there is one. Throws like `createAgentModel`. */
+export function createAgentModelChain(env: Env = process.env): AgentModel[] {
+  const primary = createAgentModel(env);
+  const provider = resolveFallbackConfig(env)?.provider;
+  if (!provider) return [primary];
+  const { create, defaultModel } = SPECS[provider];
+  return [primary, create(findKey(env, provider)!, defaultModel)];
+}
+
+/** Why a turn moved to the backup model. Fixed words, so that no provider text reaches users. */
+export type FailoverReason = 'rate_limited' | 'overloaded' | 'timeout';
+
+const REASON_BY_STATUS: Record<number, FailoverReason> = {
+  429: 'rate_limited',
+  502: 'overloaded',
+  503: 'overloaded',
+  504: 'timeout',
+};
+
+/** Why another provider may succeed where this one failed, or null when it would not help. */
+export function failoverReason(cause: unknown): FailoverReason | null {
+  if (cause instanceof HaanjiAgentError) {
+    return cause.code === 'MODEL_ERROR' ? failoverReason(cause.cause) : null;
+  }
+  // What the AI SDK throws after its last retry.
+  if (RetryError.isInstance(cause)) {
+    return cause.reason === 'abort' ? null : failoverReason(cause.lastError);
+  }
+  if (typeof cause === 'string') return failoverReason({ message: cause });
+  if (typeof cause !== 'object' || cause === null) return null;
+
+  // HTTP errors have `statusCode`; errors inside a stream can have only `code` or `type`.
+  const { name, message, statusCode, status, code, type } = cause as Record<string, unknown>;
+  if (name === 'AbortError') return null;
+  const http = [statusCode, status, code].map(Number).find((n) => n >= 400 && n < 600);
+  if (http !== undefined && REASON_BY_STATUS[http]) return REASON_BY_STATUS[http];
+  // A bad request or key needs fixing, whatever its message says.
+  if (http === 400 || http === 401 || http === 403) return null;
+
+  const words = [name, message, status, code, type].filter((v) => typeof v === 'string').join(' ');
+  if (/rate.?limit|too many requests|quota|resource.?exhausted/i.test(words)) return 'rate_limited';
+  if (/overloaded/i.test(words)) return 'overloaded';
+  if (/time.?out|timed out|deadline.?exceeded/i.test(words)) return 'timeout';
+  return null;
+}
+
+/** True for rate limits, overload and timeouts: errors that another provider may not have. */
+export const isFailoverError = (cause: unknown): boolean => failoverReason(cause) !== null;
 
 /** The Haanji provider behind a model instance, or undefined for any other (such as a mock). */
 export function providerOf(model: AgentModel): AgentProvider | undefined {
