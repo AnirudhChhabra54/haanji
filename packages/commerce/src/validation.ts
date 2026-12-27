@@ -27,6 +27,10 @@ export function requireAllergens(value: unknown): string[] {
   return cleanAllergens(value);
 }
 
+/** For a stored limit: `undefined` leaves it as it is, `null` removes it. */
+export const amountChange = (value: unknown, field: string): number | null | undefined =>
+  value === undefined ? undefined : optionalAmount(value, field);
+
 /** Whole rupees. Prices are integers, so rounding a cap down never changes what fits under it. */
 export function optionalAmount(value: unknown, field: string): number | null {
   if (value === undefined || value === null) return null;

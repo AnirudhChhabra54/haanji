@@ -16,7 +16,7 @@ import {
 } from './db/schema.js';
 import { toUser } from './auth.js';
 import { CommerceError } from './errors.js';
-import { toGuardItem, type Eater } from './food-policy.js';
+import { cleanAllergens, toGuardItem, type Eater } from './food-policy.js';
 
 /** Services reload the user, so callers only need the authenticated id. */
 export type UserRef = Pick<User, 'id'>;
@@ -32,6 +32,8 @@ type GroupLines = Map<string, { quantity: number; eaters: Eater[] }>;
 export interface LoadedCart {
   restaurant: RestaurantRow | null;
   maxTotal: number | null;
+  /** Allergies stated for this cart. Judge its owner with `withCartAllergens`. */
+  excludeAllergens: string[];
   groupCode: string | null;
   lines: CartLine[];
   group: GroupLines;
@@ -82,6 +84,7 @@ export async function loadCart(db: Db, userId: string): Promise<LoadedCart> {
   return {
     restaurant: head?.restaurant ?? null,
     maxTotal: head?.cart.maxTotal ?? null,
+    excludeAllergens: head?.cart.excludeAllergens ?? [],
     groupCode,
     lines,
     group: groupCode ? await loadGroupLines(db, groupCode) : new Map(),
@@ -95,7 +98,13 @@ export async function resetCart(tx: Db, userId: string, now: Date): Promise<void
   if (!cart) return;
   await tx
     .update(carts)
-    .set({ restaurantId: null, maxTotal: null, groupCode: null, updatedAt: now })
+    .set({
+      restaurantId: null,
+      maxTotal: null,
+      excludeAllergens: [],
+      groupCode: null,
+      updatedAt: now,
+    })
     .where(eq(carts.userId, userId));
   if (cart.groupCode) {
     await tx
@@ -104,6 +113,12 @@ export async function resetCart(tx: Db, userId: string, now: Date): Promise<void
       .where(eq(groupSessions.code, cart.groupCode));
   }
 }
+
+/** The user with the allergies stated for this cart added. They can only make the rules stricter. */
+export const withCartAllergens = (user: User, excludeAllergens: readonly string[]): User => ({
+  ...user,
+  allergens: cleanAllergens([...user.allergens, ...excludeAllergens]),
+});
 
 export const sumLines = (lines: CartLine[]): number =>
   lines.reduce((sum, l) => sum + l.dish.price * l.quantity, 0);

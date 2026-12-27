@@ -40,6 +40,8 @@ export interface PublicDish {
   dietCompatible: boolean;
   allergenBlocked: boolean;
   matchedAllergens: string[];
+  /** Ready to show: listed allergens, and the user's allergens that the menu does not track. */
+  allergenNote: string;
   warnings: GuardWarning[];
 }
 

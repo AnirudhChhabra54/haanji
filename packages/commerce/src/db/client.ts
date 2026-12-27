@@ -40,7 +40,13 @@ export async function createDb(options: DbOptions = {}): Promise<DbHandle> {
       import('pg'),
       import('drizzle-orm/node-postgres'),
     ]);
-    const pool = new pg.Pool({ connectionString: url });
+    const pool = new pg.Pool({
+      connectionString: url,
+      // Long enough for Neon to wake up; without it, an unreachable database hangs the request.
+      connectionTimeoutMillis: 10_000,
+      // A suspended serverless instance cannot close its connections, so do not keep idle ones.
+      idleTimeoutMillis: 5_000,
+    });
     // An idle connection dropped by the server must not crash the process.
     pool.on('error', (error) => console.error('Postgres pool error:', error.message));
     return { db: drizzle(pool, { schema }), mode, close: () => pool.end() };

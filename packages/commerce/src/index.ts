@@ -1,5 +1,6 @@
 export * from './auth.js';
 export type { UserRef } from './cart.js';
+export type { StoredChat } from './chats.js';
 export type { CatalogUser, DishFilters, PublicDish, PublicRestaurant } from './catalog.js';
 export * from './confirmation-store.js';
 export * from './db/client.js';

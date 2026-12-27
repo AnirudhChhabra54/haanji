@@ -1,6 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ensureSchema, groupCartItems, groupParticipants, hashToken, isEditKeyFor } from '../index.js';
+import {
+  ensureSchema,
+  groupCartItems,
+  groupParticipants,
+  hashToken,
+  isEditKeyFor,
+  schemaVersion,
+} from '../index.js';
 import { createHarness, refusal, setOpen, type Harness } from './helpers.js';
 
 // In R001: D0001 veg (not jain), D0002 nonveg, D0003 jain-friendly with gluten and tree nuts.
@@ -150,6 +157,8 @@ describe('edit keys', () => {
       quantity: 1,
       warnings: [],
     });
+    // A database from before schema versions were recorded.
+    await db.delete(schemaVersion);
     await ensureSchema(db);
     await ensureSchema(db);
     expect((await rows(code)).map((p) => p.id)).toContain(hashToken(key));

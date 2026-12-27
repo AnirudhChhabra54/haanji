@@ -43,16 +43,18 @@ const words = (list: string, ...tags: AllergenTag[]): [string, AllergenTag[]][] 
 /** Keys are normalised by `normalizeAllergen`; simple plurals are handled at lookup. */
 const SYNONYMS: ReadonlyMap<string, readonly AllergenTag[]> = new Map([
   ...words(
-    'dairy, milk, lactose, butter, cheese, ghee, paneer, cream, curd, yogurt, yoghurt, whey, casein, khoya',
+    'dairy, milk, lactose, butter, cheese, ghee, paneer, cream, curd, yogurt, yoghurt, whey, casein, khoya, ' +
+      'buttermilk, mozzarella, doodh, dudh, dahi, malai',
     'dairy',
   ),
-  ...words('egg', 'egg'),
-  ...words('gluten, wheat, flour, maida, barley, rye, atta, semolina, sooji, suji, rava', 'gluten'),
-  ...words('peanut, groundnut, peanut butter', 'peanut'),
-  ...words('shellfish, shrimp, prawn, crab, lobster, crustacean, seafood', 'shellfish'),
+  ...words('egg, anda, ande', 'egg'),
+  ...words('gluten, wheat, flour, maida, barley, rye, gehun, gehu, atta, semolina, sooji, suji, rava', 'gluten'),
+  ...words('peanut, groundnut, peanut butter, moongfali, moongphali, mungfali, mungphali', 'peanut'),
+  ...words('shellfish, shrimp, prawn, crab, lobster, crustacean, seafood, jhinga, jheenga', 'shellfish'),
   ...words('soy, soya, soybean, soyabean, tofu', 'soy'),
   ...words(
-    'tree nut, treenut, almond, cashew, walnut, pistachio, hazelnut, pecan, almond milk',
+    'tree nut, treenut, almond, cashew, walnut, pistachio, hazelnut, pecan, macadamia, almond milk, ' +
+      'kaju, badam, akhrot, pista',
     'tree_nut',
   ),
   ...words('nut', 'peanut', 'tree_nut'),
@@ -148,7 +150,20 @@ export interface DishCompatibility {
   allergenBlocked: boolean;
   /** The user's allergens that ruled the dish out. */
   matchedAllergens: string[];
+  /** Ready to show: what the menu lists, and which of the user's allergens it does not track. */
+  allergenNote: string;
   warnings: GuardWarning[];
+}
+
+/** Tagged allergens are facts. Only what the dataset does not track may be called unverified. */
+function allergenNote(listed: readonly string[], untracked: readonly string[]): string {
+  const names = listed.map((tag) => tag.replaceAll('_', ' ')).join(', ');
+  return [
+    names ? `Listed allergens: ${names}.` : 'The menu lists no allergens for this dish.',
+    ...(untracked.length
+      ? [`Unverified for ${[...new Set(untracked)].join(', ')} (not tracked in menu data).`]
+      : []),
+  ].join(' ');
 }
 
 /** The single place where a dish is judged against a diet and allergen list. */
@@ -157,6 +172,7 @@ export function getDishCompatibility(
   policy: FoodPolicy,
 ): DishCompatibility {
   const matchedAllergens: string[] = [];
+  const untracked: string[] = [];
   const warnings: GuardWarning[] = [];
   for (const allergen of cleanAllergens(policy.allergens)) {
     const { tags, keywords } = resolveAllergen(allergen);
@@ -166,6 +182,7 @@ export function getDishCompatibility(
     if (matched) {
       matchedAllergens.push(allergen);
     } else if (keywords.length) {
+      untracked.push(...keywords);
       warnings.push({
         code: 'allergen_unverified',
         message: `"${allergen}" is not listed / unverified for ${dish.name}. The restaurant data does not track it, so check with the restaurant.`,
@@ -180,6 +197,7 @@ export function getDishCompatibility(
     dietCompatible,
     allergenBlocked,
     matchedAllergens,
+    allergenNote: allergenNote(dish.allergens, untracked),
     warnings,
   };
 }

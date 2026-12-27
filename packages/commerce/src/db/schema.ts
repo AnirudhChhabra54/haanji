@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   doublePrecision,
   integer,
@@ -110,6 +111,8 @@ export const carts = pgTable('carts', {
   userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
   restaurantId: text('restaurant_id').references(() => restaurants.id),
   maxTotal: integer('max_total'),
+  /** Allergies stated for this cart, on top of the profile's. */
+  excludeAllergens: jsonb('exclude_allergens').$type<string[]>().notNull().default([]),
   /** Set when the cart came from a group, so each dish is checked against whoever ordered it. */
   groupCode: text('group_code').references(() => groupSessions.code, { onDelete: 'set null' }),
   updatedAt: ts('updated_at').notNull().defaultNow(),
@@ -185,6 +188,34 @@ export const groupCartItems = pgTable('group_cart_items', {
   quantity: integer('quantity').notNull(),
   warnings: jsonb('warnings').$type<string[]>().notNull(),
   createdAt: createdAt(),
+});
+
+/** One chat per user. Messages are JSON text: unlike jsonb, it can hold any character a model emits. */
+export const chatConversations = pgTable('chat_conversations', {
+  userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  modelMessages: text('model_messages').notNull().default('[]'),
+  displayMessages: text('display_messages').notNull().default('[]'),
+  lastOrderId: text('last_order_id'),
+  /** Set while a reply is being written. The exact value identifies the reply that holds the lease. */
+  runningUntil: ts('running_until'),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
+export const rateLimits = pgTable(
+  'rate_limits',
+  {
+    key: text('key').notNull(),
+    /** Epoch milliseconds. */
+    windowStart: bigint('window_start', { mode: 'number' }).notNull(),
+    count: integer('count').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
+);
+
+/** A single row: which version of the DDL this database has. */
+export const schemaVersion = pgTable('schema_version', {
+  id: integer('id').primaryKey(),
+  version: text('version').notNull(),
 });
 
 export type UserRow = typeof users.$inferSelect;

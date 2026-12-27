@@ -22,6 +22,7 @@ import {
   toGuardLine,
   toPolicy,
   toSnapshot,
+  withCartAllergens,
   type CartLine,
   type LoadedCart,
   type UserRef,
@@ -38,6 +39,7 @@ import {
   type PublicDish,
   type PublicRestaurant,
 } from './catalog.js';
+import { createChatService } from './chats.js';
 import { DbConfirmationStore } from './confirmation-store.js';
 import { createDb, type Db, type DbOptions } from './db/client.js';
 import {
@@ -53,13 +55,20 @@ import {
   type RestaurantRow,
 } from './db/schema.js';
 import { CommerceError, fromDecision } from './errors.js';
-import { foodRules } from './food-policy.js';
+import { foodRules, getDishCompatibility } from './food-policy.js';
 import { computeEtaMinutes } from './geo.js';
 import { createGroupService } from './groups.js';
 import { CANCEL_WINDOW_MS, computeOrderStatus, type OrderStatusView } from './order-status.js';
+import { createRateLimitService } from './rate-limits.js';
 import { ensureSeeded } from './seed.js';
 import { createSuggestionService } from './suggestions.js';
-import { MAX_QUANTITY, optionalAmount, requireCity, requireQuantity } from './validation.js';
+import {
+  MAX_QUANTITY,
+  amountChange,
+  requireAllergens,
+  requireCity,
+  requireQuantity,
+} from './validation.js';
 
 export interface RestaurantFilters extends DishFilters {
   /** Defaults to the user's city. */
@@ -98,6 +107,8 @@ export interface CartItemView {
   lineTotal: number;
   prepMinutes: number;
   allergens: string[];
+  /** Ready to show: listed allergens, and the user's allergens that the menu does not track. */
+  allergenNote: string;
   vegType: string;
   jainFriendly: boolean;
   spiceLevel: number;
@@ -111,6 +122,8 @@ export interface CartView {
   total: number;
   etaMinutes: number | null;
   maxTotal: number | null;
+  /** Allergies stated for this cart, on top of the profile's. */
+  excludeAllergens: string[];
   deliveryAddress: string;
   groupCode: string | null;
   warnings: GuardWarning[];
@@ -188,7 +201,9 @@ export interface CommerceServiceOptions extends DbOptions {
 
 const rupees = (n: number): string => `₹${n.toLocaleString('en-IN')}`;
 
-function toItemView({ dish, quantity }: CartLine): CartItemView {
+function toItemView({ dish, quantity }: CartLine, user: User, group: LoadedCart['group']): CartItemView {
+  // A group dish is described for whoever ordered it.
+  const allergens = group.get(dish.id)?.eaters.flatMap((e) => e.allergens) ?? user.allergens;
   return {
     dishId: dish.id,
     name: dish.name,
@@ -197,6 +212,7 @@ function toItemView({ dish, quantity }: CartLine): CartItemView {
     lineTotal: dish.price * quantity,
     prepMinutes: dish.prepMinutes,
     allergens: dish.allergens,
+    allergenNote: getDishCompatibility(dish, { diet: user.diet, allergens }).allergenNote,
     vegType: dish.vegType,
     jainFriendly: dish.jainFriendly,
     spiceLevel: dish.spiceLevel,
@@ -251,16 +267,18 @@ export function buildCommerceService(db: Db, now: () => number = Date.now) {
   const confirmationExpiry = (at: number) =>
     new Date(at + DEFAULT_CONFIRMATION_TTL_MS).toISOString();
 
-  async function describeCart(tx: Db, user: User, cart: LoadedCart): Promise<CartView> {
+  async function describeCart(tx: Db, owner: User, cart: LoadedCart): Promise<CartView> {
+    const user = withCartAllergens(owner, cart.excludeAllergens);
     const { restaurant, lines, maxTotal, groupCode, group } = cart;
     const total = sumLines(lines);
     const view: CartView = {
       restaurant: restaurant && toPublicRestaurant(restaurant, user),
-      items: lines.map(toItemView),
+      items: lines.map((line) => toItemView(line, user, group)),
       subtotal: total,
       total,
       etaMinutes: null,
       maxTotal,
+      excludeAllergens: cart.excludeAllergens,
       deliveryAddress: user.address,
       groupCode,
       warnings: [],
@@ -404,17 +422,31 @@ export function buildCommerceService(db: Db, now: () => number = Date.now) {
       };
     },
 
-    /** Adds to any quantity already in the cart. A refused add changes nothing. */
+    /**
+     * Adds to any quantity already in the cart. A refused add changes nothing.
+     * `maxTotal`: omit to keep the cart's cap, `null` to remove it. `excludeAllergens` adds to the
+     * allergies already stated for this cart; nothing but emptying the cart removes them.
+     */
     async addToCart(
       ref: UserRef,
-      input: { dishId: string; quantity?: number; maxTotal?: number | null },
+      input: {
+        dishId: string;
+        quantity?: number;
+        maxTotal?: number | null;
+        excludeAllergens?: string[];
+      },
     ): Promise<CartView> {
       const added = requireQuantity(input.quantity ?? 1, 1);
-      const statedCap = optionalAmount(input.maxTotal, 'maxTotal');
+      const statedCap = amountChange(input.maxTotal, 'maxTotal');
       return db.transaction(async (tx) => {
-        const user = await lockUser(tx, ref);
+        const owner = await lockUser(tx, ref);
         const { dish, restaurant } = await requireDish(tx, input.dishId);
-        const cart = await loadCart(tx, user.id);
+        const cart = await loadCart(tx, owner.id);
+        const excludeAllergens = requireAllergens([
+          ...cart.excludeAllergens,
+          ...(input.excludeAllergens ?? []),
+        ]);
+        const user = withCartAllergens(owner, excludeAllergens);
         const conflict = cart.lines.length > 0 && cart.restaurant?.id !== restaurant.id;
 
         // On a conflict, judge the dish alone first: nobody should clear a cart for a dish
@@ -425,7 +457,8 @@ export function buildCommerceService(db: Db, now: () => number = Date.now) {
           dish,
           quantity: requireQuantity((existing?.quantity ?? 0) + added, 1),
         };
-        const maxTotal = statedCap ?? (conflict ? null : cart.maxTotal);
+        const maxTotal =
+          statedCap !== undefined ? statedCap : conflict ? null : cart.maxTotal;
         const lines = [...others, line];
         const { engine, store } = guardFor(tx, now());
         const decision = await engine.evaluateAdd({
@@ -452,7 +485,12 @@ export function buildCommerceService(db: Db, now: () => number = Date.now) {
           );
         }
 
-        const head = { restaurantId: restaurant.id, maxTotal, updatedAt: new Date(now()) };
+        const head = {
+          restaurantId: restaurant.id,
+          maxTotal,
+          excludeAllergens,
+          updatedAt: new Date(now()),
+        };
         await tx
           .insert(carts)
           .values({ userId: user.id, ...head })
@@ -470,8 +508,9 @@ export function buildCommerceService(db: Db, now: () => number = Date.now) {
     ): Promise<CartView> {
       const quantity = requireQuantity(input.quantity, 0);
       return db.transaction(async (tx) => {
-        const user = await lockUser(tx, ref);
-        const cart = await loadCart(tx, user.id);
+        const owner = await lockUser(tx, ref);
+        const cart = await loadCart(tx, owner.id);
+        const user = withCartAllergens(owner, cart.excludeAllergens);
         const current = cart.lines.find((l) => l.dish.id === input.dishId);
         if (!current) {
           throw new CommerceError('ITEM_NOT_IN_CART', `Dish ${input.dishId} is not in the cart.`, {
@@ -522,18 +561,19 @@ export function buildCommerceService(db: Db, now: () => number = Date.now) {
       return viewIn(db, await loadUser(db, ref));
     },
 
-    /** Checks everything and issues a confirmation id. Nothing is ordered. */
+    /** Checks everything and issues a confirmation id. Nothing is ordered. `maxTotal` as in `addToCart`. */
     async previewOrder(
       ref: UserRef,
       input: { acknowledgeOverBudget?: boolean; maxTotal?: number | null } = {},
     ): Promise<OrderPreview> {
-      const statedCap = optionalAmount(input.maxTotal, 'maxTotal');
+      const statedCap = amountChange(input.maxTotal, 'maxTotal');
       const result = await db.transaction(async (tx) => {
         const at = now();
-        const user = await lockUser(tx, ref);
-        const cart = await loadCart(tx, user.id);
+        const owner = await lockUser(tx, ref);
+        const cart = await loadCart(tx, owner.id);
+        const user = withCartAllergens(owner, cart.excludeAllergens);
         // Kept even when the preview is refused, so repeating the call without it changes nothing.
-        if (statedCap !== null && cart.lines.length > 0) {
+        if (statedCap !== undefined && cart.lines.length > 0) {
           cart.maxTotal = statedCap;
           await tx.update(carts).set({ maxTotal: statedCap }).where(eq(carts.userId, user.id));
         }
@@ -573,8 +613,9 @@ export function buildCommerceService(db: Db, now: () => number = Date.now) {
       const { confirmationId } = input;
       const result = await db.transaction(async (tx): Promise<PlaceOrderResult | CommerceError> => {
         const at = now();
-        const user = await lockUser(tx, ref);
-        const cart = await loadCart(tx, user.id);
+        const owner = await lockUser(tx, ref);
+        const cart = await loadCart(tx, owner.id);
+        const user = withCartAllergens(owner, cart.excludeAllergens);
         const { engine, store } = guardFor(tx, at);
         const snapshot = toSnapshot(user, cart.restaurant, cart.lines, cart.maxTotal, cart.group);
 
@@ -753,6 +794,8 @@ export function buildCommerceService(db: Db, now: () => number = Date.now) {
     },
 
     auth: createAuthService(db, now),
+    chats: createChatService(db, now),
+    rateLimits: createRateLimitService(db, now),
     groups: createGroupService(db, now, guardFor, viewIn),
     ...createSuggestionService(db, now),
   };

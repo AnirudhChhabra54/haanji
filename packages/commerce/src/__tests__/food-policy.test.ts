@@ -47,6 +47,12 @@ describe('allergens', () => {
     [['treenut', 'tree nuts', 'almond', 'cashew', 'walnut', 'pistachio', 'Tree-Nut'], ['tree_nut']],
     [['eggs'], ['egg']],
     [['soya', 'soybean'], ['soy']],
+    [['moongfali', 'mungfali', 'moongphali'], ['peanut']],
+    [['kaju', 'badam', 'akhrot', 'pista', 'macadamia'], ['tree_nut']],
+    [['doodh', 'dahi', 'malai', 'buttermilk', 'mozzarella'], ['dairy']],
+    [['anda', 'ande'], ['egg']],
+    [['jhinga'], ['shellfish']],
+    [['gehun', 'atta', 'sooji', 'rava'], ['gluten']],
   ])('maps %j to %j', (synonyms, tags) => {
     for (const synonym of synonyms) {
       expect(resolveAllergen(synonym)).toEqual({ tags, keywords: [] });
@@ -60,6 +66,28 @@ describe('allergens', () => {
     ['prawns and crabs', 'shellfish'],
   ])('understands the phrase %j', (phrase, tag) => {
     expect(resolveAllergen(phrase).tags).toEqual([tag]);
+  });
+
+  it('blocks Kung Pao Chicken for moongfali', () => {
+    const kungPao = blockedBy('moongfali').filter((d) => d.name.startsWith('Kung Pao Chicken'));
+    expect(kungPao.length).toBeGreaterThan(0);
+    expect(kungPao).toEqual(all.filter((d) => d.name.startsWith('Kung Pao Chicken')));
+  });
+
+  it('writes a note that states listed allergens as facts, and calls only untracked ones unverified', () => {
+    const custard = all.find((d) => d.name === 'Fruit Custard')!;
+    const note = (...allergens: string[]) =>
+      getDishCompatibility(custard, { diet: 'veg', allergens }).allergenNote;
+    expect(note()).toBe('Listed allergens: dairy.');
+    // Peanut is tracked, so there is nothing unverified about it.
+    expect(note('peanut')).toBe('Listed allergens: dairy.');
+    expect(note('sesame', 'til')).toBe(
+      'Listed allergens: dairy. Unverified for sesame, til (not tracked in menu data).',
+    );
+    const plain = { ...custard, allergens: [] };
+    expect(getDishCompatibility(plain, { diet: 'veg', allergens: [] }).allergenNote).toBe(
+      'The menu lists no allergens for this dish.',
+    );
   });
 
   it('blocks all 93 Fish Fry dishes, and nothing else, for fish', () => {

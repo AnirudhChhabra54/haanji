@@ -227,4 +227,57 @@ describe('maxTotal', () => {
     await refusal(h.service.placeOrder(user, { confirmationId }), 'EXCEEDS_MAX_TOTAL');
     await setPrice(h, 'D0005', price);
   });
+
+  it('keeps the cap when omitted, and removes it only when told null', async () => {
+    const user = await h.newUser();
+    await h.service.addToCart(user, { dishId: 'D0001', maxTotal: 400 });
+    await refusal(h.service.addToCart(user, { dishId: 'D0001' }), 'EXCEEDS_MAX_TOTAL');
+    expect((await h.service.previewOrder(user)).cart.maxTotal).toBe(400);
+    const more = await h.service.addToCart(user, { dishId: 'D0001', maxTotal: null });
+    expect(more).toMatchObject({ maxTotal: null, items: [{ quantity: 2 }] });
+
+    await refusal(h.service.previewOrder(user, { maxTotal: 100 }), 'EXCEEDS_MAX_TOTAL');
+    await refusal(h.service.previewOrder(user), 'EXCEEDS_MAX_TOTAL');
+    expect((await h.service.previewOrder(user, { maxTotal: null })).cart.maxTotal).toBeNull();
+  });
+});
+
+describe('allergies stated for one cart', () => {
+  // R019: D0451 is veg without peanut, D0454 is tagged peanut.
+  it('block the dish that is added, together with the profile ones', async () => {
+    const user = await h.newUser({ allergens: ['shellfish'] });
+    const error = await refusal(
+      h.service.addToCart(user, { dishId: 'D0454', excludeAllergens: ['moongfali'] }),
+      'ALLERGEN_CONFLICT',
+    );
+    expect(error.message).toContain('moongfali');
+    expect((await h.service.viewCart(user)).excludeAllergens).toEqual([]);
+  });
+
+  it('are remembered until the cart is emptied, and never touch the profile', async () => {
+    const user = await h.newUser();
+    const cart = await h.service.addToCart(user, {
+      dishId: 'D0451',
+      excludeAllergens: ['Peanuts', 'sesame'],
+    });
+    expect(cart.excludeAllergens).toEqual(['peanuts', 'sesame']);
+    expect(cart.items[0]!.allergenNote).toContain('Unverified for sesame');
+    await refusal(h.service.addToCart(user, { dishId: 'D0454' }), 'ALLERGEN_CONFLICT');
+    await h.service.clearCart(user);
+    expect((await h.service.addToCart(user, { dishId: 'D0454' })).items).toHaveLength(1);
+  });
+
+  it('are checked again at preview and at ordering, for dishes already in the cart', async () => {
+    const user = await h.newUser();
+    await h.service.addToCart(user, { dishId: 'D0454' });
+    const { confirmationId } = await h.service.previewOrder(user);
+    const cart = await h.service.addToCart(user, { dishId: 'D0451', excludeAllergens: ['peanut'] });
+    expect(cart.blockers.map((b) => b.code)).toEqual(['ALLERGEN_CONFLICT']);
+    await refusal(h.service.previewOrder(user), 'ALLERGEN_CONFLICT');
+    // The rules run before the confirmation is looked at.
+    await refusal(h.service.placeOrder(user, { confirmationId }), 'ALLERGEN_CONFLICT');
+    await refusal(h.service.updateCartItem(user, { dishId: 'D0454', quantity: 2 }), 'ALLERGEN_CONFLICT');
+    await h.service.updateCartItem(user, { dishId: 'D0454', quantity: 0 });
+    expect((await h.service.previewOrder(user)).status).toBe('ready');
+  });
 });

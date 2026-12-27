@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { Db } from './client.js';
+import { schemaVersion } from './schema.js';
 
 /** Keep in step with ./schema.ts. One statement per entry: drivers reject batches. */
 const STATEMENTS = [
@@ -129,6 +131,26 @@ const STATEMENTS = [
     warnings jsonb NOT NULL DEFAULT '[]'::jsonb,
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
+  `ALTER TABLE carts ADD COLUMN IF NOT EXISTS exclude_allergens jsonb NOT NULL DEFAULT '[]'::jsonb`,
+  `CREATE TABLE IF NOT EXISTS chat_conversations (
+    user_id text PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    model_messages text NOT NULL DEFAULT '[]',
+    display_messages text NOT NULL DEFAULT '[]',
+    last_order_id text,
+    running_until timestamptz,
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS rate_limits (
+    key text NOT NULL,
+    window_start bigint NOT NULL,
+    count integer NOT NULL,
+    PRIMARY KEY (key, window_start)
+  )`,
+  `CREATE TABLE IF NOT EXISTS schema_version (
+    id integer PRIMARY KEY CHECK (id = 1),
+    version text NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS rate_limits_window_idx ON rate_limits(window_start)`,
   `CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id)`,
   `CREATE INDEX IF NOT EXISTS mcp_tokens_user_idx ON mcp_tokens(user_id)`,
   `CREATE INDEX IF NOT EXISTS restaurants_city_idx ON restaurants(city)`,
@@ -153,10 +175,48 @@ const STATEMENTS = [
 /** Serialises first boot: concurrent `CREATE TABLE IF NOT EXISTS` can fail on Postgres. */
 export const SETUP_LOCK = sql`SELECT pg_advisory_xact_lock(724001)`;
 
-/** Create any missing tables and indexes, and upgrade old rows. Safe to run on every boot. */
-export async function ensureSchema(db: Db): Promise<void> {
+/** A hash of the statements, so that no edit to them can be forgotten here. */
+const VERSION = createHash('sha256').update(STATEMENTS.join(';')).digest('hex');
+
+const isMissingTable = (error: unknown): boolean =>
+  error instanceof Error &&
+  (('code' in error && error.code === '42P01') || isMissingTable(error.cause));
+
+/** What is already set up, in one query. A warm start needs nothing else. */
+export async function readSetup(
+  db: Db,
+): Promise<{ schemaReady: boolean; restaurants: number; dishes: number }> {
+  try {
+    const [row] = await db
+      .select({
+        version: schemaVersion.version,
+        restaurants: sql<number>`(SELECT count(*)::int FROM restaurants)`,
+        dishes: sql<number>`(SELECT count(*)::int FROM dishes)`,
+      })
+      .from(schemaVersion);
+    if (row) {
+      const { version, ...counts } = row;
+      return { schemaReady: version === VERSION, ...counts };
+    }
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+  }
+  return { schemaReady: false, restaurants: 0, dishes: 0 };
+}
+
+/** Create any missing tables and indexes, and upgrade old rows. Safe to repeat. */
+export async function applySchema(db: Db): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.execute(SETUP_LOCK);
     for (const statement of STATEMENTS) await tx.execute(sql.raw(statement));
+    await tx
+      .insert(schemaVersion)
+      .values({ id: 1, version: VERSION })
+      .onConflictDoUpdate({ target: schemaVersion.id, set: { version: VERSION } });
   });
+}
+
+/** `applySchema`, unless this database already has this version. Cheap on every boot. */
+export async function ensureSchema(db: Db): Promise<void> {
+  if (!(await readSetup(db)).schemaReady) await applySchema(db);
 }

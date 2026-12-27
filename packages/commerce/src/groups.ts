@@ -418,6 +418,7 @@ export function createGroupService(
         const head = {
           restaurantId: restaurant.id,
           maxTotal: null,
+          excludeAllergens: [],
           groupCode: group.code,
           updatedAt: new Date(now()),
         };

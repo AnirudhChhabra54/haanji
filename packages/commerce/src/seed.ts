@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { count, getTableColumns, sql } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { Db } from './db/client.js';
-import { SETUP_LOCK, ensureSchema } from './db/ensure-schema.js';
+import { SETUP_LOCK, applySchema, ensureSchema, readSetup } from './db/ensure-schema.js';
 import { dishes, restaurants, type DishRow, type RestaurantRow, type VegType } from './db/schema.js';
 import { findUp } from './paths.js';
 
@@ -125,17 +125,16 @@ export async function seed(db: Db): Promise<{ restaurants: number; dishes: numbe
   return countCatalog(db);
 }
 
-/** Create the schema, and load the dataset only when rows are missing. Cheap on every boot. */
+/** Create the schema, and load the dataset only when rows are missing. One query on a warm start. */
 export async function ensureSeeded(db: Db): Promise<void> {
-  await ensureSchema(db);
-  const isComplete = async (on: Db) => {
-    const n = await countCatalog(on);
-    return n.restaurants >= EXPECTED_COUNTS.restaurants && n.dishes >= EXPECTED_COUNTS.dishes;
-  };
-  if (await isComplete(db)) return;
+  const isComplete = (n: { restaurants: number; dishes: number }) =>
+    n.restaurants >= EXPECTED_COUNTS.restaurants && n.dishes >= EXPECTED_COUNTS.dishes;
+  const setup = await readSetup(db);
+  if (setup.schemaReady && isComplete(setup)) return;
+  if (!setup.schemaReady) await applySchema(db);
   await db.transaction(async (tx) => {
     await tx.execute(SETUP_LOCK);
     // Another instance may have seeded while this one waited for the lock.
-    if (!(await isComplete(tx))) await upsertCatalog(tx);
+    if (!isComplete(await countCatalog(tx))) await upsertCatalog(tx);
   });
 }
