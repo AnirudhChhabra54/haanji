@@ -2,6 +2,8 @@
 
 **Food ordering by chat, where nothing is ordered until you say so.**
 
+[Take the visual walkthrough](WALKTHROUGH.md) · [Try the live demo](https://haanji-lime.vercel.app)
+
 > *"Haan ji?"* The assistant takes your order.
 > *"Haan ji."* You confirm it. Only then is a rupee spent.
 
